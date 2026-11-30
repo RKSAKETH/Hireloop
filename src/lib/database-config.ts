@@ -1,0 +1,20 @@
+import type { PoolConfig } from "pg";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+
+/**
+ * node-postgres settings shared by the app and the seed script.
+ * Remote connections are encrypted. Supabase signs its certificates with its own CA,
+ * so verification is skipped unless the URL asks for it with `sslmode=verify-full`
+ * and `sslrootcert=...` (see the README).
+ */
+export function databaseConfig(connectionString: string): PoolConfig {
+  const url = new URL(connectionString);
+  const needsDefaultTls = !LOCAL_HOSTS.has(url.hostname) && !url.searchParams.has("sslmode");
+  return {
+    connectionString,
+    // Small pool: each serverless instance holds its own connections.
+    max: 5,
+    ...(needsDefaultTls ? { ssl: { rejectUnauthorized: false } } : {}),
+  };
+}

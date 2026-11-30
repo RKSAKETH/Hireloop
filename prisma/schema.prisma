@@ -1,0 +1,204 @@
+// Tables and columns are mapped to snake_case because the Realtime filters and
+// supabase/rls.sql depend on these names.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CANDIDATE
+  MANAGER
+
+  @@map("role")
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  CLOSED
+
+  @@map("job_status")
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+
+  @@map("employment_type")
+}
+
+enum WorkMode {
+  ONSITE
+  HYBRID
+  REMOTE
+
+  @@map("work_mode")
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  SHORTLISTED
+  INTERVIEWING
+  OFFERED
+  REJECTED
+  WITHDRAWN
+
+  @@map("application_status")
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("processing_status")
+}
+
+enum MessageType {
+  TEXT
+  INTERVIEW_INVITE
+  SYSTEM
+
+  @@map("message_type")
+}
+
+model Profile {
+  id          String   @id @db.Uuid // equals auth.users.id (no cross-schema FK)
+  role        Role // set once at onboarding, never updated
+  fullName    String   @map("full_name")
+  email       String   @unique
+  avatarUrl   String?  @map("avatar_url")
+  // manager
+  companyName String?  @map("company_name")
+  jobTitle    String?  @map("job_title")
+  calLink     String?  @map("cal_link")
+  // candidate
+  headline    String?
+  phone       String?
+  linkedinUrl String?  @map("linkedin_url")
+  githubUrl   String?  @map("github_url")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  jobs         Job[]
+  applications Application[]
+  messages     Message[]
+
+  @@map("profiles")
+}
+
+model Job {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  slug               String                       @unique // slugified title + short random suffix
+  managerId          String                       @map("manager_id") @db.Uuid
+  manager            Profile                      @relation(fields: [managerId], references: [id], onDelete: Cascade)
+  title              String
+  description        String
+  location           String?
+  workMode           WorkMode                     @map("work_mode")
+  employmentType     EmploymentType               @map("employment_type")
+  requiredSkills     String[]                     @default([]) @map("required_skills")
+  niceToHaveSkills   String[]                     @default([]) @map("nice_to_have_skills")
+  minExperienceYears Int                          @default(0) @map("min_experience_years")
+  status             JobStatus                    @default(DRAFT)
+  embedding          Unsupported("vector(768)")? // written with raw SQL
+  createdAt          DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  applications       Application[]
+
+  @@index([managerId])
+  @@index([status])
+  @@map("jobs")
+}
+
+model Application {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  jobId              String                       @map("job_id") @db.Uuid
+  candidateId        String                       @map("candidate_id") @db.Uuid
+  job                Job                          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate          Profile                      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  status             ApplicationStatus            @default(SUBMITTED)
+  statusChangedAt    DateTime                     @default(now()) @map("status_changed_at") @db.Timestamptz(3)
+  processingStatus   ProcessingStatus             @default(PENDING) @map("processing_status")
+  processingAttempts Int                          @default(0) @map("processing_attempts")
+  processingError    String?                      @map("processing_error")
+  coverNote          String?                      @map("cover_note")
+  resumePath         String                       @map("resume_path")
+  resumeFileName     String                       @map("resume_file_name")
+  parsedProfile      Json?                        @map("parsed_profile")
+  suspiciousContent  Boolean                      @default(false) @map("suspicious_content")
+  summary            String?
+  strengths          String[]                     @default([])
+  gaps               String[]                     @default([])
+  matchedSkills      String[]                     @default([]) @map("matched_skills")
+  missingSkills      String[]                     @default([]) @map("missing_skills")
+  similarityScore    Float?                       @map("similarity_score")
+  skillScore         Float?                       @map("skill_score")
+  experienceScore    Float?                       @map("experience_score")
+  overallScore       Float?                       @map("overall_score")
+  managerNotes       String?                      @map("manager_notes")
+  embedding          Unsupported("vector(768)")?
+  createdAt          DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  questionSets       InterviewQuestionSet[]
+  conversation       Conversation?
+
+  @@unique([jobId, candidateId])
+  @@index([jobId, overallScore])
+  @@index([candidateId])
+  @@map("applications")
+}
+
+model InterviewQuestionSet {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @map("application_id") @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  questions     Json // validated against a zod schema
+  model         String? // null while a generation is still in flight
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([applicationId, createdAt])
+  @@map("interview_question_sets")
+}
+
+model Conversation {
+  id                  String      @id @default(uuid()) @db.Uuid
+  applicationId       String      @unique @map("application_id") @db.Uuid
+  application         Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  managerId           String      @map("manager_id") @db.Uuid
+  candidateId         String      @map("candidate_id") @db.Uuid
+  managerLastReadAt   DateTime?   @map("manager_last_read_at") @db.Timestamptz(3)
+  candidateLastReadAt DateTime?   @map("candidate_last_read_at") @db.Timestamptz(3)
+  managerNotifiedAt   DateTime?   @map("manager_notified_at") @db.Timestamptz(3)
+  candidateNotifiedAt DateTime?   @map("candidate_notified_at") @db.Timestamptz(3)
+  lastMessageAt       DateTime?   @map("last_message_at") @db.Timestamptz(3)
+  messages            Message[]
+
+  @@index([managerId])
+  @@index([candidateId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String?      @map("sender_id") @db.Uuid // null for SYSTEM messages
+  sender         Profile?     @relation(fields: [senderId], references: [id])
+  type           MessageType  @default(TEXT)
+  body           String
+  meta           Json? // e.g. { calLink, note } for INTERVIEW_INVITE
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt]) // message rate limit
+  @@map("messages")
+}
