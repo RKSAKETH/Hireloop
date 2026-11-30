@@ -1,0 +1,51 @@
+import { Logo } from "@/components/layout/logo";
+import { NavLink } from "@/components/layout/nav-link";
+import { SignOutButton } from "@/components/layout/sign-out-button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+export type NavItem = { href: string; label: string; exact?: boolean; badge?: number };
+
+export function AppShell({
+  home,
+  items,
+  user,
+  children,
+}: {
+  home: string;
+  items: NavItem[];
+  user: { name: string; avatarUrl: string | null };
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <header className="bg-background/90 sticky top-0 z-40 border-b backdrop-blur">
+        <div className="mx-auto w-full max-w-6xl px-4">
+          <div className="flex h-14 items-center justify-between gap-2">
+            <Logo href={home} />
+            <div className="flex items-center gap-1 sm:gap-2">
+              <ThemeToggle />
+              <Avatar className="size-8">
+                {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+                <AvatarFallback>{user.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <span className="hidden max-w-40 truncate text-sm md:inline">{user.name}</span>
+              <SignOutButton />
+            </div>
+          </div>
+          {/* Scrolls sideways on narrow screens instead of hiding behind a menu. */}
+          <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-2">
+            {items.map((item) => (
+              <NavLink key={item.href} href={item.href} exact={item.exact} badge={item.badge}>
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+        {children}
+      </main>
+    </>
+  );
+}
