@@ -2,23 +2,17 @@ import { ArrowLeft, Info } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 import { ApplyForm } from "@/components/jobs/apply-form";
 import { SkillList } from "@/components/shared/skill-chips";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getViewer } from "@/lib/auth";
-import { publicJobSelect } from "@/lib/dto";
 import { EMPLOYMENT_TYPE_LABELS, formatDate, WORK_MODE_LABELS } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { getOpenJob } from "@/lib/public-jobs";
 
 export const maxDuration = 60;
-
-// Only OPEN jobs are public. Drafts and closed jobs look like they do not exist.
-const getOpenJob = cache((slug: string) =>
-  prisma.job.findFirst({ where: { slug, status: "OPEN" }, select: publicJobSelect }),
-);
 
 export async function generateMetadata({ params }: PageProps<"/jobs/[slug]">): Promise<Metadata> {
   const job = await getOpenJob((await params).slug);

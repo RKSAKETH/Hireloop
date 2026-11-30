@@ -8,15 +8,19 @@ import { prisma } from "@/lib/prisma";
 import { rankCandidate } from "@/lib/ranking";
 import { jobHasEmbedding, setJobEmbedding, similaritiesForJob } from "@/lib/vectors";
 
-/** Embeds the job if it has no current embedding. Throws if the AI call fails. */
-export async function ensureJobEmbedding(jobId: string, deadline?: number): Promise<void> {
-  if (await jobHasEmbedding(jobId)) return;
+/** Embeds the job's current text, replacing any earlier embedding. */
+export async function refreshJobEmbedding(jobId: string, deadline?: number): Promise<void> {
   const job = await prisma.job.findUniqueOrThrow({
     where: { id: jobId },
     select: { title: true, description: true, requiredSkills: true, niceToHaveSkills: true },
   });
   const vector = await embedText(buildJobEmbeddingText(job), "RETRIEVAL_QUERY", deadline);
   await setJobEmbedding(jobId, vector);
+}
+
+/** Embeds the job only if it has no embedding yet. Throws if the AI call fails. */
+export async function ensureJobEmbedding(jobId: string, deadline?: number): Promise<void> {
+  if (!(await jobHasEmbedding(jobId))) await refreshJobEmbedding(jobId, deadline);
 }
 
 /**

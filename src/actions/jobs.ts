@@ -8,7 +8,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { requireRole } from "@/lib/auth";
 import { assertManagerOwnsJob } from "@/lib/authz";
 import { AppError } from "@/lib/errors";
-import { ensureJobEmbedding, rescoreJob } from "@/lib/job-scoring";
+import { ensureJobEmbedding, refreshJobEmbedding, rescoreJob } from "@/lib/job-scoring";
 import { logError } from "@/lib/log";
 import { prisma } from "@/lib/prisma";
 import { jobSlug } from "@/lib/slug";
@@ -25,9 +25,9 @@ const EMBEDDING_WARNING =
   "Saved. AI indexing is unavailable right now and will be retried automatically.";
 
 // A failed embedding never blocks saving: processing an application creates it later.
-async function tryEmbedJob(jobId: string): Promise<boolean> {
+async function tryEmbedJob(jobId: string, embed = ensureJobEmbedding): Promise<boolean> {
   try {
-    await ensureJobEmbedding(jobId, Date.now() + 20_000);
+    await embed(jobId, Date.now() + 20_000);
     return true;
   } catch (error) {
     logError("job.embed", error, { jobId });
@@ -95,7 +95,8 @@ export async function updateJob(jobId: string, input: unknown): Promise<ActionRe
     if (textChanged) await clearJobEmbedding(jobId);
     await prisma.job.update({ where: { id: jobId }, data });
 
-    const embedded = textChanged ? await tryEmbedJob(jobId) : true;
+    // Always re-embed: a run that started before this edit may have just written the old one.
+    const embedded = textChanged ? await tryEmbedJob(jobId, refreshJobEmbedding) : true;
     if (scoringChanged) after(() => rescoreJob(jobId));
 
     revalidateJobs();

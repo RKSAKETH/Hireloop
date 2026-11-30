@@ -131,7 +131,10 @@ export function ChatPanel({
     }
     toast.error(error);
     setLocal((current) =>
-      current.map((item) => (item.id === message.id ? { ...item, delivery: "failed" } : item)),
+      // Only a still-pending copy: Realtime may already have confirmed the message.
+      current.map((item) =>
+        item.id === message.id && item.delivery ? { ...item, delivery: "failed" } : item,
+      ),
     );
   }
 
