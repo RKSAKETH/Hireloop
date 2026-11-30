@@ -1,0 +1,10 @@
+node_modules
+.next
+src/generated
+src/components/ui
+package-lock.json
+sample-resumes
+prisma/migrations
+hireloop-build-prompt.md
+AGENTS.md
+next-env.d.ts

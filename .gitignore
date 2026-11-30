@@ -1,0 +1,30 @@
+# dependencies
+/node_modules
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# generated Prisma client
+/src/generated/
+
+# generated sample resumes (fictional, recreate with `npm run samples`)
+/sample-resumes/
+
+# env files: never commit secrets, only the example
+.env*
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+*.tsbuildinfo
+npm-debug.log*
+.vercel
