@@ -1,0 +1,244 @@
+import { Pencil, ShieldAlert, Users } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { RowActions } from "@/components/applicants/row-actions";
+import { ReprocessButton } from "@/components/applicants/reprocess-button";
+import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
+import { EmptyState } from "@/components/shared/empty-state";
+import { NativeSelect } from "@/components/shared/native-select";
+import { PageHeader } from "@/components/shared/page-header";
+import { MatchChips } from "@/components/shared/skill-chips";
+import {
+  ApplicationStatusBadge,
+  ProcessingBadge,
+  ScoreBadge,
+} from "@/components/shared/status-badges";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { Prisma } from "@/generated/prisma/client";
+import { parsedProfileSchema } from "@/lib/ai/schemas";
+import { requireRole } from "@/lib/auth";
+import { assertManagerOwnsJob, orNotFound } from "@/lib/authz";
+import { managerApplicantSelect } from "@/lib/dto";
+import { APPLICATION_STATUS_LABELS, formatDate } from "@/lib/format";
+import { canReprocess } from "@/lib/limits";
+import { prisma } from "@/lib/prisma";
+import { skillKey } from "@/lib/skills";
+import { applicantFilterSchema } from "@/lib/validation/application";
+
+export const metadata: Metadata = { title: "Applicants" };
+
+const SORT_ORDER: Record<
+  "score" | "newest" | "oldest",
+  Prisma.ApplicationOrderByWithRelationInput[]
+> = {
+  score: [{ overallScore: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
+  newest: [{ createdAt: "desc" }],
+  oldest: [{ createdAt: "asc" }],
+};
+
+export default async function ApplicantsPage({
+  params,
+  searchParams,
+}: PageProps<"/manager/jobs/[id]/applicants">) {
+  const { id } = await params;
+  const { user } = await requireRole("MANAGER");
+  const job = await orNotFound(assertManagerOwnsJob(user.id, id));
+
+  const raw = await searchParams;
+  const filters = applicantFilterSchema.parse({
+    status: raw.status || undefined,
+    minScore: raw.minScore || undefined,
+    skill: raw.skill ?? "",
+    q: raw.q ?? "",
+    sort: raw.sort ?? "score",
+  });
+
+  const rows = await prisma.application.findMany({
+    where: {
+      jobId: id,
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.minScore !== undefined ? { overallScore: { gte: filters.minScore } } : {}),
+      ...(filters.q
+        ? { candidate: { fullName: { contains: filters.q, mode: "insensitive" } } }
+        : {}),
+    },
+    orderBy: SORT_ORDER[filters.sort],
+    select: { ...managerApplicantSelect, parsedProfile: true },
+  });
+
+  // Skill spellings vary, so this filter compares normalized names in code.
+  const wanted = skillKey(filters.skill);
+  const applicants = wanted
+    ? rows.filter((row) => {
+        const profile = parsedProfileSchema.safeParse(row.parsedProfile);
+        return profile.success && profile.data.skills.some((skill) => skillKey(skill) === wanted);
+      })
+    : rows;
+
+  const filtered = Boolean(
+    filters.status || filters.minScore !== undefined || filters.q || filters.skill,
+  );
+  const now = new Date();
+
+  return (
+    <>
+      <RealtimeRefresh table="applications" />
+      <PageHeader
+        title={`Applicants for ${job.title}`}
+        description={`${applicants.length} shown. Scores assist your review; you make every decision.`}
+        actions={
+          <Button asChild variant="outline">
+            <Link href={`/manager/jobs/${id}`}>
+              <Pencil /> Edit job
+            </Link>
+          </Button>
+        }
+      />
+
+      <form
+        method="get"
+        className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_10rem_8rem_9rem_auto]"
+      >
+        <Input
+          name="q"
+          defaultValue={filters.q}
+          placeholder="Search name"
+          aria-label="Search name"
+        />
+        <Input
+          name="skill"
+          defaultValue={filters.skill}
+          placeholder="Has skill"
+          aria-label="Filter by skill"
+        />
+        <NativeSelect name="status" defaultValue={filters.status ?? ""} aria-label="Status">
+          <option value="">Any status</option>
+          {Object.entries(APPLICATION_STATUS_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </NativeSelect>
+        <Input
+          name="minScore"
+          type="number"
+          min={0}
+          max={100}
+          defaultValue={filters.minScore ?? ""}
+          placeholder="Min score"
+          aria-label="Minimum score"
+        />
+        <NativeSelect name="sort" defaultValue={filters.sort} aria-label="Sort by">
+          <option value="score">Top score</option>
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+        </NativeSelect>
+        <div className="flex gap-2">
+          <Button type="submit">Filter</Button>
+          {filtered && (
+            <Button asChild variant="ghost">
+              <Link href={`/manager/jobs/${id}/applicants`}>Clear</Link>
+            </Button>
+          )}
+        </div>
+      </form>
+
+      {applicants.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title={filtered ? "No applicants match" : "No applicants yet"}
+          description={
+            filtered
+              ? "Try loosening the filters."
+              : "Applications appear here automatically once candidates apply."
+          }
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Candidate</TableHead>
+                <TableHead>Score</TableHead>
+                <TableHead>Analysis</TableHead>
+                <TableHead className="min-w-56">Required skills</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Applied</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {applicants.map((applicant) => (
+                <TableRow key={applicant.id}>
+                  <TableCell>
+                    <Link
+                      href={`/manager/applications/${applicant.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {applicant.candidate.fullName}
+                    </Link>
+                    <p className="text-muted-foreground max-w-48 truncate text-xs">
+                      {applicant.candidate.headline}
+                    </p>
+                    {applicant.suspiciousContent && (
+                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        <ShieldAlert className="size-3.5" aria-hidden /> Check resume
+                      </p>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <ScoreBadge score={applicant.overallScore} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col items-start gap-1">
+                      <ProcessingBadge status={applicant.processingStatus} />
+                      {applicant.processingError && (
+                        <p className="text-destructive max-w-48 text-xs whitespace-normal">
+                          {applicant.processingError}
+                        </p>
+                      )}
+                      {canReprocess(applicant, now) && (
+                        <ReprocessButton applicationId={applicant.id} />
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    {applicant.processingStatus === "READY" ? (
+                      <MatchChips
+                        matched={applicant.matchedSkills}
+                        missing={applicant.missingSkills}
+                        limit={6}
+                      />
+                    ) : (
+                      <span className="text-muted-foreground text-xs">Pending</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <ApplicationStatusBadge status={applicant.status} />
+                  </TableCell>
+                  <TableCell>{formatDate(applicant.createdAt)}</TableCell>
+                  <TableCell>
+                    <RowActions
+                      applicationId={applicant.id}
+                      candidateName={applicant.candidate.fullName}
+                      status={applicant.status}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </>
+  );
+}
