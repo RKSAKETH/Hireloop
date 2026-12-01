@@ -15,6 +15,9 @@ export function databaseConfig(connectionString: string): PoolConfig {
     connectionString,
     // Small pool: each serverless instance holds its own connections.
     max: 5,
+    // Notice dead connections, and fail a stalled connect instead of waiting indefinitely.
+    keepAlive: true,
+    connectionTimeoutMillis: 15_000,
     ...(needsDefaultTls ? { ssl: { rejectUnauthorized: false } } : {}),
   };
 }
