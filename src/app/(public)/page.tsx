@@ -1,5 +1,6 @@
 import { ArrowRight, FileText, ListChecks, MessagesSquare, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { resumeProcessors } from "@/lib/ai/provider-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -73,7 +74,7 @@ export default function LandingPage() {
           <AlertTitle>Demo data only</AlertTitle>
           <AlertDescription>
             This is a demonstration app. Please upload sample resumes, not real personal data.
-            Resumes are processed by Google&apos;s Gemini API.
+            Resumes are processed by {resumeProcessors()}.
           </AlertDescription>
         </Alert>
       </section>

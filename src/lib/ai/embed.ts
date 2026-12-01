@@ -1,6 +1,7 @@
 import "server-only";
 
-import { AiResponseError, callTimeout, genAI } from "@/lib/ai/gemini";
+import { AiResponseError, callTimeout } from "@/lib/ai/errors";
+import { genAI } from "@/lib/ai/gemini";
 import { withRetry } from "@/lib/ai/retry";
 import { serverEnv } from "@/lib/env";
 

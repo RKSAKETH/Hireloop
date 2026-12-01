@@ -2,6 +2,7 @@ import { ArrowLeft, Info } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { resumeProcessors } from "@/lib/ai/provider-notice";
 import { ApplyForm } from "@/components/jobs/apply-form";
 import { SkillList } from "@/components/shared/skill-chips";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -130,7 +131,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[slug]">) {
             <AlertTitle>This is a demo app</AlertTitle>
             <AlertDescription>
               Please upload a sample resume, not real personal data. Resumes are processed by
-              Google&apos;s Gemini API.
+              {resumeProcessors()}.
             </AlertDescription>
           </Alert>
         </aside>

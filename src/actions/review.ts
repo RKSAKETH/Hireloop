@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
+import { activeModelName } from "@/lib/ai/generate";
 import { generateInterviewQuestions } from "@/lib/ai/questions";
 import { errorStatus } from "@/lib/ai/retry";
 import { parsedProfileSchema } from "@/lib/ai/schemas";
@@ -11,7 +12,6 @@ import type { ActionResult } from "@/lib/action-result";
 import { changeApplicationStatus } from "@/lib/application-status";
 import { requireRole } from "@/lib/auth";
 import { assertManagerOwnsApplication } from "@/lib/authz";
-import { serverEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { logError } from "@/lib/log";
 import { notifyStatusChange } from "@/lib/notifications";
@@ -114,7 +114,7 @@ export async function generateQuestions(applicationId: string): Promise<ActionRe
       );
       await prisma.interviewQuestionSet.update({
         where: { id: reserved.id },
-        data: { questions, model: serverEnv().GEMINI_MODEL },
+        data: { questions, model: activeModelName() },
       });
     } catch (error) {
       logError("review.questions.ai", error, { applicationId });

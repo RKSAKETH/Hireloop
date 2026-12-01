@@ -4,7 +4,7 @@ import { embedText } from "@/lib/ai/embed";
 import { buildResumeEmbeddingText } from "@/lib/ai/embedding-text";
 import { explainFit } from "@/lib/ai/explain";
 import { extractProfile, UnreadableResumeError } from "@/lib/ai/extract";
-import { AiTimeoutError } from "@/lib/ai/gemini";
+import { AiTimeoutError } from "@/lib/ai/errors";
 import { errorStatus } from "@/lib/ai/retry";
 import { ensureJobEmbedding } from "@/lib/job-scoring";
 import { MAX_PROCESSING_ATTEMPTS, STALE_PROCESSING_MS } from "@/lib/limits";

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { JobBrief } from "@/lib/ai/explain";
-import { generateStructured } from "@/lib/ai/gemini";
+import { generateStructured } from "@/lib/ai/generate";
 import { toJobRelevantProfile } from "@/lib/ai/sanitize";
 import {
   QUESTION_COUNT,
@@ -25,13 +25,11 @@ export async function generateInterviewQuestions(
   const result = await generateStructured({
     system: SYSTEM_INSTRUCTION,
     schema: questionSetSchema,
-    input: JSON.stringify({
-      job,
-      candidateProfile: toJobRelevantProfile(profile),
-      gaps,
-    }),
+    input: {
+      text: JSON.stringify({ job, candidateProfile: toJobRelevantProfile(profile), gaps }),
+    },
     timeoutMs: 40_000,
     deadline,
   });
-  return result.questions;
+  return result.questions.slice(0, QUESTION_COUNT);
 }

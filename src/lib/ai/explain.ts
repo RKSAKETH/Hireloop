@@ -1,6 +1,6 @@
 import "server-only";
 
-import { generateStructured } from "@/lib/ai/gemini";
+import { generateStructured } from "@/lib/ai/generate";
 import { toJobRelevantProfile } from "@/lib/ai/sanitize";
 import { explanationSchema, type Explanation, type ParsedProfile } from "@/lib/ai/schemas";
 
@@ -27,7 +27,7 @@ export async function explainFit(
   const result = await generateStructured({
     system: SYSTEM_INSTRUCTION,
     schema: explanationSchema,
-    input: JSON.stringify({ job, candidateProfile: toJobRelevantProfile(profile) }),
+    input: { text: JSON.stringify({ job, candidateProfile: toJobRelevantProfile(profile) }) },
     timeoutMs: 18_000,
     deadline,
   });

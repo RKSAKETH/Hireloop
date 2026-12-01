@@ -168,7 +168,7 @@ describe("response schemas", () => {
 
   it("asks for exactly eight questions", () => {
     expect(toResponseSchema(questionSetSchema)).toMatchObject({
-      properties: { questions: { minItems: 8, maxItems: 8 } },
+      properties: { questions: { minItems: 8 } },
     });
   });
 

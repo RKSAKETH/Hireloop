@@ -234,6 +234,22 @@ Create a key at <https://aistudio.google.com/apikey> and set `GEMINI_API_KEY`. K
 [model list](https://aistudio.google.com/docs/models). On the free tier, Google may use submitted
 content to improve its products, so only upload sample data.
 
+#### Switching to Groq
+
+Set `LLM_PROVIDER=groq` and add `GROQ_API_KEY` from <https://console.groq.com/keys>, then restart
+(on Vercel, redeploy). Set it back to `gemini` to switch back. There is no automatic fallback.
+
+| Step                      | `gemini`       | `groq`                                      |
+| ------------------------- | -------------- | ------------------------------------------- |
+| Resume extraction         | Reads the PDF  | PDF text layer (`GROQ_MODEL`)               |
+| Scanned resumes           | Reads the PDF  | Up to 2 page images (`GROQ_VISION_MODEL`)   |
+| Fit summary and questions | `GEMINI_MODEL` | `GROQ_MODEL`                                |
+| Embeddings                | Gemini         | Gemini (`GEMINI_API_KEY` is still required) |
+
+With Groq, resume text goes to Groq and a redacted version goes to Google for the embedding. The
+vision model is a Groq preview model. Free plan token-per-minute limits allow only a few
+applications per minute; check <https://console.groq.com/docs/rate-limits>.
+
 ### 6. Cal.com
 
 Create an account and an event type at <https://cal.com>. The link

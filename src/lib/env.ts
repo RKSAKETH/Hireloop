@@ -10,17 +10,32 @@ const publicSchema = z.object({
   NEXT_PUBLIC_ENABLE_EMAIL_AUTH: z.enum(["true", "false"]).default("false"),
 });
 
-const serverSchema = publicSchema.extend({
+const baseServerSchema = publicSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: required(),
   DATABASE_URL: required(),
   DIRECT_URL: required(),
   GEMINI_API_KEY: required(),
   GEMINI_MODEL: required("is required (for example gemini-3.8-flash)"),
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
+  // Which provider writes text. Embeddings always use Gemini.
+  LLM_PROVIDER: z.enum(["gemini", "groq"], 'must be "gemini" or "groq"').default("gemini"),
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
+  GROQ_VISION_MODEL: z.string().default("qwen/qwen3.8-27b"),
   GMAIL_USER: z.email("must be the Gmail address that sends notifications"),
   GMAIL_APP_PASSWORD: required(),
   EMAIL_FROM_NAME: z.string().default("HireLoop"),
   ADMIN_TEST_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
+});
+
+export const serverSchema = baseServerSchema.superRefine((env, context) => {
+  if (env.LLM_PROVIDER === "groq" && !env.GROQ_API_KEY) {
+    context.addIssue({
+      code: "custom",
+      path: ["GROQ_API_KEY"],
+      message: 'is required when LLM_PROVIDER is "groq"',
+    });
+  }
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;

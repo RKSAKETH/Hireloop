@@ -65,7 +65,8 @@ export const interviewQuestionSchema = z.object({
 export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
 
 export const questionSetSchema = z.object({
-  questions: z.array(interviewQuestionSchema).length(QUESTION_COUNT),
+  // Extra questions are trimmed by the caller; too few is a failed answer.
+  questions: z.array(interviewQuestionSchema).min(QUESTION_COUNT),
 });
 
 type JsonSchema = { [key: string]: unknown };
