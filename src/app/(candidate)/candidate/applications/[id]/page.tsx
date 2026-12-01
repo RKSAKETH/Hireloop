@@ -1,6 +1,7 @@
 import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import {
   LiveApplication,
+  LiveJourney,
   LiveStatusBadge,
   LiveTimeline,
   LiveWithdrawButton,
@@ -58,6 +59,8 @@ export default async function CandidateApplicationPage({
         }
         actions={<LiveWithdrawButton applicationId={id} />}
       />
+
+      <LiveJourney className="mb-6" />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-6">

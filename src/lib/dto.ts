@@ -105,6 +105,9 @@ export const managerApplicantSelect = {
   processingError: true,
   suspiciousContent: true,
   overallScore: true,
+  similarityScore: true,
+  skillScore: true,
+  experienceScore: true,
   matchedSkills: true,
   missingSkills: true,
   candidate: { select: { fullName: true, headline: true } },
@@ -122,9 +125,6 @@ export const managerApplicationDetailSelect = {
   summary: true,
   strengths: true,
   gaps: true,
-  similarityScore: true,
-  skillScore: true,
-  experienceScore: true,
   managerNotes: true,
   candidate: {
     select: {

@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { JobStatusBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { formatDate, WORK_MODE_LABELS } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -24,7 +23,10 @@ export default async function ManagerJobsPage() {
       status: true,
       workMode: true,
       createdAt: true,
-      _count: { select: { applications: { where: { status: { not: "WITHDRAWN" } } } } },
+      applications: {
+        where: { status: { not: "WITHDRAWN" } },
+        select: { status: true, overallScore: true },
+      },
     },
   });
 
@@ -52,39 +54,57 @@ export default async function ManagerJobsPage() {
           action={newJob}
         />
       ) : (
-        <ul className="space-y-3">
-          {jobs.map((job) => (
-            <li key={job.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/manager/jobs/${job.id}`}
-                        className="font-semibold break-words hover:underline"
-                      >
-                        {job.title}
-                      </Link>
-                      <JobStatusBadge status={job.status} />
+        <ul className="border-foreground bg-card divide-y border-y">
+          {jobs.map((job) => {
+            const waiting = job.applications.filter((item) => item.status === "SUBMITTED").length;
+            const scores = job.applications.flatMap((item) => item.overallScore ?? []);
+            const figures = [
+              { label: "Applicants", value: job.applications.length },
+              { label: "To review", value: waiting },
+              { label: "Top score", value: scores.length ? Math.round(Math.max(...scores)) : "-" },
+            ];
+            return (
+              <li
+                key={job.id}
+                className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-8"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/manager/jobs/${job.id}`}
+                      className="font-serif text-xl font-medium break-words hover:underline"
+                    >
+                      {job.title}
+                    </Link>
+                    <JobStatusBadge status={job.status} />
+                  </div>
+                  <p className="text-muted-foreground text-sm">
+                    {WORK_MODE_LABELS[job.workMode]} · Created {formatDate(job.createdAt)}
+                  </p>
+                </div>
+                <dl className="flex gap-8">
+                  {figures.map((figure) => (
+                    <div key={figure.label} className="flex flex-col-reverse">
+                      <dt className="text-muted-foreground text-xs">{figure.label}</dt>
+                      <dd className="font-serif text-3xl leading-none tabular-nums">
+                        {figure.value}
+                      </dd>
                     </div>
-                    <p className="text-muted-foreground text-sm">
-                      {WORK_MODE_LABELS[job.workMode]} · Created {formatDate(job.createdAt)}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/manager/jobs/${job.id}`}>Edit</Link>
-                    </Button>
-                    <Button asChild size="sm">
-                      <Link href={`/manager/jobs/${job.id}/applicants`}>
-                        <Users /> {job._count.applications} applicants
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </li>
-          ))}
+                  ))}
+                </dl>
+                <div className="flex gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/manager/jobs/${job.id}`}>Edit</Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link href={`/manager/jobs/${job.id}/applicants`}>
+                      <Users /> Review
+                    </Link>
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

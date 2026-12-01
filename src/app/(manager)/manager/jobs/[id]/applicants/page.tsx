@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { NativeSelect } from "@/components/shared/native-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { MatchChips } from "@/components/shared/skill-chips";
+import { ScoreReceipt } from "@/components/shared/score-receipt";
 import { ProcessingBadge, ScoreBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -165,9 +166,9 @@ export default async function ApplicantsPage({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
-          <Table>
-            <TableHeader>
+        <div className="border-foreground bg-card overflow-x-auto border-y">
+          <Table className="max-md:block">
+            <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead>Candidate</TableHead>
                 <TableHead>Score</TableHead>
@@ -178,18 +179,18 @@ export default async function ApplicantsPage({
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-md:block">
               {applicants.map((applicant) => (
                 <ApplicationStatusProvider
                   key={applicant.id}
                   applicationId={applicant.id}
                   status={applicant.status}
                 >
-                  <TableRow>
+                  <TableRow className="max-md:flex max-md:flex-col max-md:items-start max-md:py-3 max-md:*:py-1 max-md:*:whitespace-normal">
                     <TableCell>
                       <Link
                         href={`/manager/applications/${applicant.id}`}
-                        className="font-medium hover:underline"
+                        className="font-serif text-lg font-medium hover:underline"
                       >
                         {applicant.candidate.fullName}
                       </Link>
@@ -203,7 +204,17 @@ export default async function ApplicantsPage({
                       )}
                     </TableCell>
                     <TableCell>
-                      <ScoreBadge score={applicant.overallScore} />
+                      <div className="w-32 space-y-1.5">
+                        <ScoreBadge score={applicant.overallScore} />
+                        {applicant.overallScore !== null && (
+                          <ScoreReceipt
+                            className="h-2"
+                            similarity={applicant.similarityScore ?? 0}
+                            skills={applicant.skillScore ?? 0}
+                            experience={applicant.experienceScore ?? 0}
+                          />
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">

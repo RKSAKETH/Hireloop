@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useState } from "react";
 import { WithdrawButton } from "@/components/jobs/withdraw-button";
+import { Journey } from "@/components/shared/journey";
 import { ApplicationStatusBadge } from "@/components/shared/status-badges";
 import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/format";
@@ -57,6 +58,10 @@ function useRequiredLiveApplication(): LiveValue {
 
 export function LiveStatusBadge() {
   return <ApplicationStatusBadge status={useRequiredLiveApplication().status} />;
+}
+
+export function LiveJourney({ className }: { className?: string }) {
+  return <Journey status={useRequiredLiveApplication().status} className={className} />;
 }
 
 export function LiveWithdrawButton({ applicationId }: { applicationId: string }) {

@@ -1,3 +1,4 @@
+import { FileText, MessagesSquare, Search, UserRound } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireRole, requireUser } from "@/lib/auth";
 import { unreadTotal } from "@/lib/conversations";
@@ -12,10 +13,26 @@ export default async function CandidateLayout({ children }: { children: React.Re
       user={{ name: profile.fullName, avatarUrl: profile.avatarUrl }}
       unread={unread}
       items={[
-        { href: "/candidate/applications", label: "My applications" },
-        { href: "/candidate/messages", label: "Messages", showUnread: true },
-        { href: "/candidate/profile", label: "Profile" },
-        { href: "/jobs", label: "Find jobs", exact: true },
+        {
+          href: "/candidate/applications",
+          label: "My applications",
+          shortLabel: "Applications",
+          icon: <FileText />,
+        },
+        {
+          href: "/candidate/messages",
+          label: "Messages",
+          shortLabel: "Messages",
+          icon: <MessagesSquare />,
+          showUnread: true,
+        },
+        {
+          href: "/candidate/profile",
+          label: "Profile",
+          shortLabel: "Profile",
+          icon: <UserRound />,
+        },
+        { href: "/jobs", label: "Find jobs", shortLabel: "Jobs", icon: <Search />, exact: true },
       ]}
     >
       {children}

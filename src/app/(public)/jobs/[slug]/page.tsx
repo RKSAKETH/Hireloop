@@ -87,16 +87,20 @@ export default async function JobPage({ params }: PageProps<"/jobs/[slug]">) {
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         <article className="min-w-0 space-y-6">
           <header className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight break-words">{job.title}</h1>
+            <h1 className="text-4xl tracking-tight break-words sm:text-5xl">{job.title}</h1>
             <p className="text-muted-foreground">{facts.join(" · ")}</p>
             <p className="text-muted-foreground text-sm">
               Posted {formatDate(job.createdAt)}
               {job.minExperienceYears > 0 && ` · ${job.minExperienceYears}+ years experience`}
             </p>
+            {/* On phones the form is below the description, so link straight to it. */}
+            <Button asChild className="lg:hidden">
+              <a href="#apply">Go to application</a>
+            </Button>
           </header>
 
-          <section aria-labelledby="about" className="space-y-2">
-            <h2 id="about" className="text-lg font-semibold">
+          <section aria-labelledby="about" className="border-foreground space-y-2 border-t pt-6">
+            <h2 id="about" className="text-2xl">
               About the role
             </h2>
             <p className="leading-relaxed break-words whitespace-pre-wrap">{job.description}</p>
@@ -104,19 +108,19 @@ export default async function JobPage({ params }: PageProps<"/jobs/[slug]">) {
 
           {job.requiredSkills.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold">Required skills</h2>
+              <h2 className="text-2xl">Required skills</h2>
               <SkillList skills={job.requiredSkills} label="Required skills" />
             </section>
           )}
           {job.niceToHaveSkills.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold">Nice to have</h2>
+              <h2 className="text-2xl">Nice to have</h2>
               <SkillList skills={job.niceToHaveSkills} label="Nice to have" />
             </section>
           )}
         </article>
 
-        <aside id="apply" className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <aside id="apply" className="scroll-mt-20 space-y-4 lg:sticky lg:top-20 lg:self-start">
           <Card>
             <CardHeader>
               <CardTitle>

@@ -4,11 +4,11 @@ import { FileSearch } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Journey } from "@/components/shared/journey";
 import { PageHeader } from "@/components/shared/page-header";
 import { ApplicationStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { unreadCounts } from "@/lib/conversations";
 import { candidateApplicationSelect, toCandidateApplicationDTO } from "@/lib/dto";
@@ -48,32 +48,31 @@ export default async function CandidateApplicationsPage() {
           action={browse}
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="border-foreground bg-card divide-y border-y">
           {applications.map((application) => {
             const count = application.conversationId
               ? (unread.get(application.conversationId) ?? 0)
               : 0;
             return (
-              <li key={application.id}>
-                <Card className="hover:border-primary/50 relative transition-colors">
-                  <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/candidate/applications/${application.id}`}
-                        className="font-semibold break-words after:absolute after:inset-0"
-                      >
-                        {application.job.title}
-                      </Link>
-                      <p className="text-muted-foreground text-sm">
-                        {application.job.companyName} · Applied {formatDate(application.appliedAt)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {count > 0 && <Badge>{count} new</Badge>}
-                      <ApplicationStatusBadge status={application.status} />
-                    </div>
-                  </CardContent>
-                </Card>
+              <li key={application.id} className="hover:bg-muted/60 relative space-y-4 p-5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/candidate/applications/${application.id}`}
+                      className="font-serif text-xl font-medium break-words after:absolute after:inset-0"
+                    >
+                      {application.job.title}
+                    </Link>
+                    <p className="text-muted-foreground text-sm">
+                      {application.job.companyName} · Applied {formatDate(application.appliedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {count > 0 && <Badge>{count} new</Badge>}
+                    <ApplicationStatusBadge status={application.status} />
+                  </div>
+                </div>
+                <Journey status={application.status} />
               </li>
             );
           })}

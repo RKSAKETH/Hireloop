@@ -6,7 +6,6 @@ import { NativeSelect } from "@/components/shared/native-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { SkillList } from "@/components/shared/skill-chips";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Prisma } from "@/generated/prisma/client";
 import { publicJobSelect } from "@/lib/dto";
@@ -118,32 +117,30 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
           }
         />
       ) : (
-        <ul className="space-y-3">
+        <ul className="border-foreground bg-card divide-y border-y">
           {jobs.map((job) => (
             <li key={job.id}>
-              <Card className="hover:border-primary/50 relative transition-colors">
-                <CardContent className="space-y-2">
-                  <h2 className="text-lg font-semibold">
-                    {/* The stretched link makes the whole card clickable. */}
-                    <Link href={`/jobs/${job.slug}`} className="after:absolute after:inset-0">
-                      {job.title}
-                    </Link>
-                  </h2>
-                  <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <span className="flex items-center gap-1">
-                      <Briefcase className="size-4" aria-hidden />
-                      {job.manager.companyName}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="size-4" aria-hidden />
-                      {[job.location, WORK_MODE_LABELS[job.workMode]].filter(Boolean).join(" · ")}
-                    </span>
-                    <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</span>
-                    <span>Posted {formatDate(job.createdAt)}</span>
-                  </p>
-                  <SkillList skills={job.requiredSkills} label="Required skills" />
-                </CardContent>
-              </Card>
+              <article className="hover:bg-muted/60 relative space-y-2.5 p-5">
+                <h2 className="text-2xl">
+                  {/* The stretched link makes the whole card clickable. */}
+                  <Link href={`/jobs/${job.slug}`} className="after:absolute after:inset-0">
+                    {job.title}
+                  </Link>
+                </h2>
+                <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="flex items-center gap-1">
+                    <Briefcase className="size-4" aria-hidden />
+                    {job.manager.companyName}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <MapPin className="size-4" aria-hidden />
+                    {[job.location, WORK_MODE_LABELS[job.workMode]].filter(Boolean).join(" · ")}
+                  </span>
+                  <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</span>
+                  <span>Posted {formatDate(job.createdAt)}</span>
+                </p>
+                <SkillList skills={job.requiredSkills} label="Required skills" limit={8} />
+              </article>
             </li>
           ))}
         </ul>

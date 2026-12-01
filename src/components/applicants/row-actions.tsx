@@ -18,7 +18,7 @@ export function RowActions({
   const { status, pending, change } = useApplicationStatus();
 
   return (
-    <div className="flex justify-end gap-1">
+    <div className="flex justify-end gap-1 max-md:flex-wrap max-md:justify-start">
       {canChangeStatus("MANAGER", status, "SHORTLISTED") && (
         <SubmitButton
           type="button"

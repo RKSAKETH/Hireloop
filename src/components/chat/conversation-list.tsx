@@ -26,17 +26,25 @@ export function ConversationList({
   }
 
   return (
-    <ul className="divide-y overflow-hidden rounded-xl border">
+    <ul className="border-foreground bg-card divide-y border-y">
       {conversations.map((conversation) => (
         <li key={conversation.id}>
           <Link
             href={`${basePath}/${conversation.applicationId}#chat`}
-            className="hover:bg-muted/60 focus-visible:bg-muted flex items-center gap-3 px-4 py-3"
+            className={cn(
+              "hover:bg-muted/60 focus-visible:bg-muted flex items-center gap-3 border-l-4 border-l-transparent px-4 py-4",
+              conversation.unread > 0 && "border-l-primary",
+            )}
           >
             <div className="min-w-0 flex-1">
-              <p className={cn("truncate", conversation.unread > 0 && "font-semibold")}>
+              <p
+                className={cn(
+                  "truncate font-serif text-lg",
+                  conversation.unread > 0 && "font-semibold",
+                )}
+              >
                 {conversation.title}
-                <span className="text-muted-foreground font-normal">
+                <span className="text-muted-foreground font-sans text-sm font-normal">
                   {" "}
                   · {conversation.subtitle}
                 </span>

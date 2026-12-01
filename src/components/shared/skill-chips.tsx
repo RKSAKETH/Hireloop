@@ -1,15 +1,29 @@
 import { Check, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
-export function SkillList({ skills, label }: { skills: string[]; label: string }) {
+export function SkillList({
+  skills,
+  label,
+  limit,
+}: {
+  skills: string[];
+  label: string;
+  limit?: number;
+}) {
   if (skills.length === 0) return null;
+  const visible = limit ? skills.slice(0, limit) : skills;
   return (
     <ul aria-label={label} className="flex flex-wrap gap-1.5">
-      {skills.map((skill) => (
+      {visible.map((skill) => (
         <li key={skill}>
           <Badge variant="secondary">{skill}</Badge>
         </li>
       ))}
+      {skills.length > visible.length && (
+        <li>
+          <Badge variant="ghost">+{skills.length - visible.length} more</Badge>
+        </li>
+      )}
     </ul>
   );
 }
