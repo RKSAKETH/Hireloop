@@ -4,7 +4,13 @@ import { TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { parseSkillInput, SKILL_SEPARATORS, skillWarning, uniqueSkills } from "@/lib/skills";
+import {
+  parseSkillInput,
+  SKILL_SEPARATORS,
+  skillWarning,
+  splitSkillText,
+  uniqueSkills,
+} from "@/lib/skills";
 
 /**
  * Skills as removable chips, so the manager sees exactly what will be matched. A hidden
@@ -38,12 +44,12 @@ export function SkillInput({
   }
 
   function type(value: string) {
-    if (!SKILL_SEPARATORS.test(value)) {
+    const { parts } = splitSkillText(value);
+    if (parts.length < 2) {
       setDraft(value);
       return;
     }
     // Everything before the last separator is complete; the rest is still being typed.
-    const parts = value.split(SKILL_SEPARATORS);
     const rest = parts.pop() ?? "";
     add(parts.join(","));
     setDraft(rest.trimStart());

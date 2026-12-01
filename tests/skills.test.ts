@@ -69,6 +69,32 @@ describe("typed skill lists", () => {
     expect(parseSkillInput(names.join(", "))).toEqual(names);
   });
 
+  it("does not split a list written inside brackets", () => {
+    expect(parseSkillInput("Python, AI Assistants (GitHub Copilot, Claude), SQL")).toEqual([
+      "Python",
+      "AI Assistants (GitHub Copilot, Claude)",
+      "SQL",
+    ]);
+  });
+
+  it("still splits when a bracket never closes", () => {
+    expect(parseSkillInput("React (hooks, Node\nSQL")).toEqual(["React (hooks", "Node", "SQL"]);
+  });
+
+  it("drops joining words and closing full stops", () => {
+    expect(parseSkillInput("Swift, or Kotlin, and SQL, .NET, Coordination.")).toEqual([
+      "Swift",
+      "Kotlin",
+      "SQL",
+      ".NET",
+      "Coordination",
+    ]);
+  });
+
+  it("warns about leftover sentence words", () => {
+    expect(skillWarning("Kotlin works")).not.toBeNull();
+  });
+
   it("drops entries without any letters or digits", () => {
     expect(parseSkillInput("!!! ???, React")).toEqual(["React"]);
     expect(parseSkillInput("!!! ???")).toEqual([]);

@@ -87,10 +87,47 @@ export function uniqueSkills(skills: readonly string[]): string[] {
 export const SKILL_SEPARATORS = /[,;|\t\n\r•]+/;
 const LIST_MARKER = /^\s*(?:\d{1,2}[.)]\s+|[-*–·▪‣◦]\s*)+/;
 export const MAX_SKILL_LENGTH = 50;
+// Joining words left over from "Swift, or Kotlin" are not part of the skill.
+const LEADING_JOINER = /^(?:and|or|&)\s+/i;
+// A closing full stop is punctuation; a leading dot, as in ".NET", is kept.
+const TRAILING_STOP = /[.\s]+$/;
+
+/**
+ * Splits on separators, except inside brackets, so "Assistants (Copilot, Claude)" stays
+ * together. `open` is true when a bracket on the last line is still waiting to close.
+ */
+export function splitSkillText(value: string): { parts: string[]; open: boolean } {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const char of value) {
+    const lineBreak = char === "\n" || char === "\r";
+    if (char === "(" || char === "[") depth += 1;
+    else if (char === ")" || char === "]") depth = Math.max(0, depth - 1);
+    if (lineBreak || (depth === 0 && SKILL_SEPARATORS.test(char))) {
+      parts.push(current);
+      current = "";
+      depth = 0;
+    } else {
+      current += char;
+    }
+  }
+  parts.push(current);
+  return { parts, open: depth > 0 };
+}
 
 /** Turns typed or pasted text into a clean list of skills. */
 export function parseSkillInput(value: string): string[] {
-  return uniqueSkills(value.split(SKILL_SEPARATORS).map((part) => part.replace(LIST_MARKER, "")));
+  const parts = value.split(/[\r\n]+/).flatMap((line) => {
+    const split = splitSkillText(line);
+    // A bracket that never closes must not swallow the rest of the list.
+    return split.open ? line.split(SKILL_SEPARATORS) : split.parts;
+  });
+  return uniqueSkills(
+    parts.map((part) =>
+      part.replace(LIST_MARKER, "").trim().replace(LEADING_JOINER, "").replace(TRAILING_STOP, ""),
+    ),
+  );
 }
 
 /** Why a skill is unlikely to match what resumes say, or null if it looks fine. */
@@ -105,7 +142,7 @@ export function skillWarning(skill: string): string | null {
   if (/ and | or | & /i.test(skill) || /[^/\s]{4,}\/[^/\s]{4,}/.test(skill)) {
     return "This looks like more than one skill. Add them separately.";
   }
-  if (skill.trim().split(/\s+/).length > 3) {
+  if (skill.trim().split(/\s+/).length > 3 || /\b(works|preferred|a plus|etc)\b/i.test(skill)) {
     return "This looks like a sentence. Use a short skill name.";
   }
   return null;
