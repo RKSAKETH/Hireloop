@@ -29,6 +29,13 @@ how each score was built, and leaves every decision to a person.
 - Ranked applicant table with filters (status, minimum score, skill, name)
 - Applicant page: parsed profile, score breakdown, summary, strengths and gaps, suspicious-content
   warning, resume viewer, status controls, private notes, interview questions, chat and invites
+- Resume evidence: choose a required skill and see the resume lines that mention it. The match is
+  by the resume's own words, with no AI, so a highlighted line is always really in the resume.
+  It shows where a skill is mentioned, not how well the person knows it. The text is read when
+  asked and not stored, and scanned resumes have none to search
+- Compare two or three applicants side by side, and a pipeline board with confirmed moves
+- Blind review: hides names, contact details, resumes and messages until you shortlist
+  (a fairness aid you switch on, not an access control)
 - Semantic talent search across your own applicants
 
 **Candidates**

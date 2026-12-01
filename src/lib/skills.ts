@@ -64,6 +64,16 @@ export function normalizeSkill(raw: string): string {
   return ALIASES[compact(cleaned)] ?? cleaned;
 }
 
+/** The canonical name, every known alias of it and the name as typed, lowercase. */
+export function skillVariants(raw: string): string[] {
+  const canonical = normalizeSkill(raw);
+  if (!canonical) return [];
+  const aliases = Object.entries(ALIASES)
+    .filter(([, target]) => target === canonical)
+    .map(([alias]) => alias);
+  return [...new Set([canonical, clean(raw), ...aliases])].filter(Boolean);
+}
+
 /** Comparison key: two spellings of one skill produce the same key. */
 export function skillKey(raw: string): string {
   return compact(normalizeSkill(raw));

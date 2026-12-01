@@ -8,6 +8,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { ApplicantRail } from "@/components/applicants/applicant-rail";
+import {
+  EvidenceDocument,
+  EvidenceProvider,
+  EvidenceSkills,
+} from "@/components/applicants/evidence";
 import { BlindToggle } from "@/components/applicants/blind-toggle";
 import { ReviewKeys } from "@/components/applicants/review-keys";
 import { NotesForm } from "@/components/applicants/notes-form";
@@ -20,7 +25,6 @@ import { StatusControls } from "@/components/applicants/status-controls";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
 import { PageHeader } from "@/components/shared/page-header";
-import { MatchChips } from "@/components/shared/skill-chips";
 import { ProcessingBadge } from "@/components/shared/status-badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -133,205 +137,212 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
       <RealtimeRefresh table="applications" />
       <FreshOnReturn />
       {/* data-wide lets the app shell use the full width for the three columns. */}
-      <div data-wide>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="-ml-2">
-            <Link href={`/manager/jobs/${job.id}/applicants`}>
-              <ArrowLeft /> All applicants
-            </Link>
-          </Button>
-          <div className="flex flex-wrap items-center gap-3">
-            <BlindToggle on={blind} />
-            <ReviewKeys
-              previousId={peers[position - 1]?.id ?? null}
-              nextId={peers[position + 1]?.id ?? null}
-            />
-          </div>
-        </div>
-        <PageHeader
-          title={name}
-          description={
-            <span className="flex flex-wrap items-center gap-2">
-              {job.title} · applied {formatDate(application.createdAt)}
-              <ManagedStatusBadge />
-              <ProcessingBadge status={application.processingStatus} />
-            </span>
-          }
-          actions={<StatusControls candidateName={name} />}
-        />
-
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16rem_minmax(0,1fr)_25rem]">
-          <ApplicantRail applicants={rail} currentId={id} />
-
-          {/* The analysis comes first on small screens and sits on the right on large ones. */}
-          <div className="min-w-0 space-y-6 lg:order-last">
-            {application.suspiciousContent && (
-              <Alert className="border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
-                <ShieldAlert />
-                <AlertTitle>Suspicious content detected</AlertTitle>
-                <AlertDescription className="text-current">
-                  This resume appears to contain instructions aimed at an AI or an attempt to
-                  influence scoring.{" "}
-                  {masked
-                    ? "Shortlist to open the original file."
-                    : "Open the original file and judge for yourself."}{" "}
-                  Nothing has been rejected automatically.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {!ready && (
-              <Panel title="Analysis">
-                <div className="space-y-3 text-sm" role="status">
-                  <p>
-                    {application.processingStatus === "FAILED"
-                      ? (application.processingError ?? "Processing failed.")
-                      : "The resume is being analyzed. This page updates automatically."}
-                  </p>
-                  {canReprocess(application) && <ReprocessButton applicationId={id} />}
-                </div>
-              </Panel>
-            )}
-
-            {ready && application.overallScore !== null && (
-              <>
-                <Panel title="Score breakdown">
-                  <div className="space-y-4">
-                    <ScoreBreakdown
-                      overall={application.overallScore}
-                      similarity={application.similarityScore ?? 0}
-                      skills={application.skillScore ?? 0}
-                      experience={application.experienceScore ?? 0}
-                      minExperienceYears={job.minExperienceYears}
-                    />
-                    <MatchChips
-                      matched={application.matchedSkills}
-                      missing={application.missingSkills}
-                    />
-                  </div>
-                </Panel>
-                <Panel title="AI summary">
-                  <div className="space-y-4">
-                    <p className="text-sm leading-relaxed">{application.summary}</p>
-                    <div className="grid gap-4">
-                      <section className="space-y-2">
-                        <h3 className="text-sm font-semibold">Strengths</h3>
-                        <PointList
-                          items={application.strengths}
-                          icon={CheckCircle2}
-                          className="text-primary"
-                        />
-                      </section>
-                      <section className="space-y-2">
-                        <h3 className="text-sm font-semibold">Gaps</h3>
-                        <PointList
-                          items={application.gaps}
-                          icon={CircleAlert}
-                          className="text-destructive"
-                        />
-                      </section>
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      Written by AI from the resume. It can be wrong: check the original.
-                    </p>
-                  </div>
-                </Panel>
-              </>
-            )}
-
-            {masked ? (
-              <Panel title="Hidden for blind review" id="chat">
-                <p className="text-muted-foreground text-sm">
-                  The name, contact details, cover note, resume and messages appear once you
-                  shortlist {maskedName(id)}.
-                </p>
-              </Panel>
-            ) : (
-              <>
-                <Panel title="Contact">
-                  <dl className="space-y-1 text-sm break-words">
-                    <dt className="sr-only">Email</dt>
-                    <dd>
-                      <a
-                        href={`mailto:${candidate.email}`}
-                        className="text-primary hover:underline"
-                      >
-                        {candidate.email}
-                      </a>
-                    </dd>
-                    {candidate.phone && (
-                      <>
-                        <dt className="sr-only">Phone</dt>
-                        <dd>{candidate.phone}</dd>
-                      </>
-                    )}
-                    {contactLinks.map(
-                      ({ label, href }) =>
-                        href && (
-                          <dd key={label}>
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary hover:underline"
-                            >
-                              {label}
-                            </a>
-                          </dd>
-                        ),
-                    )}
-                  </dl>
-                </Panel>
-                {application.coverNote && (
-                  <Panel title="Cover note">
-                    <p className="text-sm break-words whitespace-pre-wrap">
-                      {application.coverNote}
-                    </p>
-                  </Panel>
-                )}
-                {conversationId && (
-                  <Panel title="Chat" id="chat">
-                    <ChatPanel
-                      conversationId={conversationId}
-                      currentUserId={user.id}
-                      side="MANAGER"
-                      initialMessages={messages}
-                      closed={application.status === "WITHDRAWN"}
-                      attendee={{ name: candidate.fullName, email: candidate.email }}
-                      managerCalLink={manager.calLink}
-                    />
-                  </Panel>
-                )}
-              </>
-            )}
-            <Panel title="Private notes">
-              <NotesForm applicationId={id} initialNotes={application.managerNotes ?? ""} />
-            </Panel>
-          </div>
-
-          <div className="min-w-0 space-y-6">
-            {!masked && (
-              <Panel title="Resume">
-                <ResumeViewer applicationId={id} fileName={application.resumeFileName} />
-              </Panel>
-            )}
-            {parsed.success && (
-              <Panel title="Parsed profile">
-                <ProfileView profile={masked ? blindProfile(parsed.data) : parsed.data} />
-              </Panel>
-            )}
-
-            <Panel title="Interview questions">
-              <QuestionsPanel
-                applicationId={id}
-                questions={questions.success ? questions.data : []}
-                generatedAt={questionSet?.createdAt.toISOString() ?? null}
-                ready={ready && parsed.success}
+      <EvidenceProvider
+        applicationId={id}
+        masked={masked}
+        skills={[
+          ...application.matchedSkills.map((skill) => ({ skill, matched: true })),
+          ...application.missingSkills.map((skill) => ({ skill, matched: false })),
+        ]}
+      >
+        <div data-wide>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <Button asChild variant="ghost" size="sm" className="-ml-2">
+              <Link href={`/manager/jobs/${job.id}/applicants`}>
+                <ArrowLeft /> All applicants
+              </Link>
+            </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <BlindToggle on={blind} />
+              <ReviewKeys
+                previousId={peers[position - 1]?.id ?? null}
+                nextId={peers[position + 1]?.id ?? null}
               />
-            </Panel>
+            </div>
+          </div>
+          <PageHeader
+            title={name}
+            description={
+              <span className="flex flex-wrap items-center gap-2">
+                {job.title} · applied {formatDate(application.createdAt)}
+                <ManagedStatusBadge />
+                <ProcessingBadge status={application.processingStatus} />
+              </span>
+            }
+            actions={<StatusControls candidateName={name} />}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16rem_minmax(0,1fr)_25rem]">
+            <ApplicantRail applicants={rail} currentId={id} />
+
+            {/* The analysis comes first on small screens and sits on the right on large ones. */}
+            <div className="min-w-0 space-y-6 lg:order-last">
+              {application.suspiciousContent && (
+                <Alert className="border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                  <ShieldAlert />
+                  <AlertTitle>Suspicious content detected</AlertTitle>
+                  <AlertDescription className="text-current">
+                    This resume appears to contain instructions aimed at an AI or an attempt to
+                    influence scoring.{" "}
+                    {masked
+                      ? "Shortlist to open the original file."
+                      : "Open the original file and judge for yourself."}{" "}
+                    Nothing has been rejected automatically.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {!ready && (
+                <Panel title="Analysis">
+                  <div className="space-y-3 text-sm" role="status">
+                    <p>
+                      {application.processingStatus === "FAILED"
+                        ? (application.processingError ?? "Processing failed.")
+                        : "The resume is being analyzed. This page updates automatically."}
+                    </p>
+                    {canReprocess(application) && <ReprocessButton applicationId={id} />}
+                  </div>
+                </Panel>
+              )}
+
+              {ready && application.overallScore !== null && (
+                <>
+                  <Panel title="Score breakdown">
+                    <div className="space-y-4">
+                      <ScoreBreakdown
+                        overall={application.overallScore}
+                        similarity={application.similarityScore ?? 0}
+                        skills={application.skillScore ?? 0}
+                        experience={application.experienceScore ?? 0}
+                        minExperienceYears={job.minExperienceYears}
+                      />
+                      <EvidenceSkills />
+                    </div>
+                  </Panel>
+                  <Panel title="AI summary">
+                    <div className="space-y-4">
+                      <p className="text-sm leading-relaxed">{application.summary}</p>
+                      <div className="grid gap-4">
+                        <section className="space-y-2">
+                          <h3 className="text-sm font-semibold">Strengths</h3>
+                          <PointList
+                            items={application.strengths}
+                            icon={CheckCircle2}
+                            className="text-primary"
+                          />
+                        </section>
+                        <section className="space-y-2">
+                          <h3 className="text-sm font-semibold">Gaps</h3>
+                          <PointList
+                            items={application.gaps}
+                            icon={CircleAlert}
+                            className="text-destructive"
+                          />
+                        </section>
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        Written by AI from the resume. It can be wrong: check the original.
+                      </p>
+                    </div>
+                  </Panel>
+                </>
+              )}
+
+              {masked ? (
+                <Panel title="Hidden for blind review" id="chat">
+                  <p className="text-muted-foreground text-sm">
+                    The name, contact details, cover note, resume and messages appear once you
+                    shortlist {maskedName(id)}.
+                  </p>
+                </Panel>
+              ) : (
+                <>
+                  <Panel title="Contact">
+                    <dl className="space-y-1 text-sm break-words">
+                      <dt className="sr-only">Email</dt>
+                      <dd>
+                        <a
+                          href={`mailto:${candidate.email}`}
+                          className="text-primary hover:underline"
+                        >
+                          {candidate.email}
+                        </a>
+                      </dd>
+                      {candidate.phone && (
+                        <>
+                          <dt className="sr-only">Phone</dt>
+                          <dd>{candidate.phone}</dd>
+                        </>
+                      )}
+                      {contactLinks.map(
+                        ({ label, href }) =>
+                          href && (
+                            <dd key={label}>
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline"
+                              >
+                                {label}
+                              </a>
+                            </dd>
+                          ),
+                      )}
+                    </dl>
+                  </Panel>
+                  {application.coverNote && (
+                    <Panel title="Cover note">
+                      <p className="text-sm break-words whitespace-pre-wrap">
+                        {application.coverNote}
+                      </p>
+                    </Panel>
+                  )}
+                  {conversationId && (
+                    <Panel title="Chat" id="chat">
+                      <ChatPanel
+                        conversationId={conversationId}
+                        currentUserId={user.id}
+                        side="MANAGER"
+                        initialMessages={messages}
+                        closed={application.status === "WITHDRAWN"}
+                        attendee={{ name: candidate.fullName, email: candidate.email }}
+                        managerCalLink={manager.calLink}
+                      />
+                    </Panel>
+                  )}
+                </>
+              )}
+              <Panel title="Private notes">
+                <NotesForm applicationId={id} initialNotes={application.managerNotes ?? ""} />
+              </Panel>
+            </div>
+
+            <div className="min-w-0 space-y-6">
+              {ready && <EvidenceDocument />}
+              {!masked && (
+                <Panel title="Resume">
+                  <ResumeViewer applicationId={id} fileName={application.resumeFileName} />
+                </Panel>
+              )}
+              {parsed.success && (
+                <Panel title="Parsed profile">
+                  <ProfileView profile={masked ? blindProfile(parsed.data) : parsed.data} />
+                </Panel>
+              )}
+
+              <Panel title="Interview questions">
+                <QuestionsPanel
+                  applicationId={id}
+                  questions={questions.success ? questions.data : []}
+                  generatedAt={questionSet?.createdAt.toISOString() ?? null}
+                  ready={ready && parsed.success}
+                />
+              </Panel>
+            </div>
           </div>
         </div>
-      </div>
+      </EvidenceProvider>
     </ApplicationStatusProvider>
   );
 }
