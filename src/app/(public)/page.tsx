@@ -1,71 +1,111 @@
-import { ArrowRight, FileText, ListChecks, MessagesSquare } from "lucide-react";
 import Link from "next/link";
+import { ScoreSample } from "@/components/landing/score-sample";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const STEPS = [
+const SCORE_PARTS = [
   {
-    icon: FileText,
-    title: "Post a job, collect resumes",
-    text: "Describe the role and the skills it needs. Candidates apply with a PDF resume.",
+    weight: 50,
+    title: "Similarity",
+    text: "How closely the resume's meaning matches the job. Names and contact details are removed before this comparison.",
   },
   {
-    icon: ListChecks,
-    title: "Review an explainable ranking",
-    text: "Each applicant gets a score you can break down into similarity, skills and experience, with strengths, gaps and interview questions.",
+    weight: 35,
+    title: "Skills",
+    text: "The share of required skills found, with a small bonus for nice-to-have skills.",
   },
   {
-    icon: MessagesSquare,
-    title: "Talk and schedule",
-    text: "Message candidates in the app and send a Cal.com booking link when you are ready to meet.",
+    weight: 15,
+    title: "Experience",
+    text: "Years of experience measured against the minimum you set.",
   },
+];
+
+const JOURNEY = [
+  { title: "Sent", text: "Upload one PDF, with an optional note." },
+  { title: "Shortlisted", text: "You get an email when your status changes." },
+  { title: "Interview", text: "Pick a time from the invitation in your messages." },
+  { title: "Decision", text: "Made by a person." },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4">
-      <section className="flex flex-col items-center gap-6 py-16 text-center sm:py-24">
-        <p className="bg-accent text-accent-foreground rounded-full px-3 py-1 text-sm font-medium">
-          AI-assisted hiring for small teams
-        </p>
-        <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-          Find the right people, and know <span className="text-primary">why</span>
+    <div className="mx-auto max-w-6xl px-4 pb-24">
+      <section className="flex flex-col gap-8 py-14 sm:py-20 lg:flex-row lg:items-end">
+        <h1 className="flex-1 text-5xl leading-none font-normal tracking-tight sm:text-7xl lg:text-8xl">
+          Every score shows its <em className="bg-mark text-mark-foreground px-2">working.</em>
         </h1>
-        <p className="text-muted-foreground max-w-2xl text-lg text-balance">
-          HireLoop reads every resume, ranks applicants against your job and shows its working. The
-          AI assists. You decide.
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild size="lg" className="h-11 px-6">
-            <Link href="/jobs">
-              Find jobs <ArrowRight />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-11 px-6">
-            <Link href="/login?next=/manager/jobs/new">Post a job</Link>
-          </Button>
+        <div className="space-y-5 lg:max-w-xs">
+          <p className="text-muted-foreground text-lg leading-relaxed">
+            HireLoop reads each resume, ranks it against your job and breaks the ranking down. You
+            make the decision.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              asChild
+              size="lg"
+              className="bg-foreground text-background hover:bg-foreground/85 h-12 px-6"
+            >
+              <Link href="/login?next=/manager/jobs/new">Post a job</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="border-foreground h-12 px-6">
+              <Link href="/jobs">Find jobs</Link>
+            </Button>
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="how-it-works" className="pb-16">
-        <h2 id="how-it-works" className="mb-6 text-center text-2xl font-semibold">
-          How it works
+      <ScoreSample />
+
+      <section aria-labelledby="scoring" className="grid gap-10 pt-24 lg:grid-cols-[1fr_2fr]">
+        <h2 id="scoring" className="text-4xl font-normal sm:text-5xl">
+          Three numbers.
+          <br />
+          No black box.
         </h2>
-        <ol className="grid gap-4 md:grid-cols-3">
-          {STEPS.map(({ icon: Icon, title, text }, index) => (
-            <li key={title}>
-              <Card className="h-full">
-                <CardHeader>
-                  <Icon className="text-primary size-8" aria-hidden />
-                  <CardTitle>
-                    {index + 1}. {title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="text-muted-foreground text-sm">{text}</CardContent>
-              </Card>
+        <ol className="border-foreground border-y">
+          {SCORE_PARTS.map((part) => (
+            <li key={part.title} className="flex gap-6 border-b py-6 last:border-b-0">
+              <span className="w-16 shrink-0 font-serif text-5xl">{part.weight}</span>
+              <div className="space-y-1">
+                <h3 className="text-lg font-semibold">{part.title}</h3>
+                <p className="text-muted-foreground leading-relaxed">{part.text}</p>
+              </div>
             </li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="applying" className="pt-24">
+        <h2 id="applying" className="text-4xl font-normal sm:text-5xl">
+          Applying? Know where you stand.
+        </h2>
+        <p className="text-muted-foreground mt-3 max-w-xl text-lg">
+          Follow your application, read messages and book your interview in one place.
+        </p>
+        <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {JOURNEY.map((step) => (
+            <li key={step.title} className="border-foreground border-t-4 pt-4">
+              <h3 className="text-lg font-semibold">{step.title}</h3>
+              <p className="text-muted-foreground mt-1">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section
+        aria-labelledby="start"
+        className="bg-foreground text-background mt-24 flex flex-col gap-6 p-8 sm:flex-row sm:items-center sm:justify-between sm:p-12"
+      >
+        <h2 id="start" className="text-3xl font-normal sm:text-4xl">
+          Read less. <em>Understand more.</em>
+        </h2>
+        <Button
+          asChild
+          size="lg"
+          className="bg-mark text-mark-foreground hover:bg-mark/85 h-12 px-6"
+        >
+          <Link href="/login?next=/manager/jobs/new">Post your first job</Link>
+        </Button>
       </section>
     </div>
   );

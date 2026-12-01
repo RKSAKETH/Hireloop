@@ -23,7 +23,8 @@ export function AppShell({
   return (
     <UnreadProvider initial={unread}>
       <header className="bg-background/90 sticky top-0 z-40 border-b backdrop-blur">
-        <div className="mx-auto w-full max-w-6xl px-4">
+        {/* Lines up with the page below when that page uses the full width. */}
+        <div className="mx-auto w-full max-w-6xl px-4 [body:has([data-wide])_&]:max-w-[100rem]">
           <div className="flex h-14 items-center justify-between gap-2">
             <Logo href={home} />
             <div className="flex items-center gap-1 sm:gap-2">
@@ -51,7 +52,10 @@ export function AppShell({
           </nav>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+      <main
+        id="main"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 has-data-wide:max-w-[100rem] sm:py-8"
+      >
         {children}
       </main>
     </UnreadProvider>
