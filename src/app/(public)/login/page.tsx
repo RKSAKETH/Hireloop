@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -34,6 +35,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </Alert>
           )}
           <LoginForm next={next} emailAuth={publicEnv().NEXT_PUBLIC_ENABLE_EMAIL_AUTH === "true"} />
+          <p className="text-muted-foreground text-center text-xs">
+            By signing in, you agree to the{" "}
+            <Link href="/terms" className="underline underline-offset-4">
+              Terms and Conditions
+            </Link>{" "}
+            and acknowledge the{" "}
+            <Link href="/privacy" className="underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </CardContent>
       </Card>
     </div>
