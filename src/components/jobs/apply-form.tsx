@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { markDataChanged } from "@/components/realtime/data-changes";
 import { Field } from "@/components/shared/field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,8 @@ export function ApplyForm({ jobId }: { jobId: string }) {
       const data = result.success ? result.data : {};
       if (response.ok && data.applicationId) {
         setApplicationId(data.applicationId);
+        // Sent without a server action, so cached pages have to be told.
+        markDataChanged();
         toast.success("Application sent");
       } else {
         toast.error(data.error ?? "Your application could not be sent. Please try again.");

@@ -1,3 +1,4 @@
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { BriefcaseBusiness, Plus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export default async function ManagerJobsPage() {
 
   return (
     <>
+      <FreshOnReturn />
       <PageHeader
         title="Jobs"
         description="Create, publish and close your roles."

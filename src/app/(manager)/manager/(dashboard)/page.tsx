@@ -1,3 +1,4 @@
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { BriefcaseBusiness, Gauge, Inbox, Plus, Star, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -66,6 +67,7 @@ export default async function ManagerDashboard() {
   return (
     <>
       <RealtimeRefresh table="applications" />
+      <FreshOnReturn />
       <PageHeader
         title="Dashboard"
         description={`Hiring at ${profile.companyName ?? "your company"}`}

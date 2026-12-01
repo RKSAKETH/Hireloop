@@ -1,23 +1,13 @@
 "use client";
 
-import { setApplicationStatus } from "@/actions/review";
+import { useApplicationStatus } from "@/components/applicants/application-status-provider";
 import { RejectButton } from "@/components/applicants/reject-button";
 import { NativeSelect } from "@/components/shared/native-select";
-import { useServerAction } from "@/components/shared/use-server-action";
-import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { APPLICATION_STATUS_LABELS } from "@/lib/format";
 import { canChangeStatus, MANAGER_STATUSES } from "@/lib/status";
 
-export function StatusControls({
-  applicationId,
-  candidateName,
-  status,
-}: {
-  applicationId: string;
-  candidateName: string;
-  status: ApplicationStatus;
-}) {
-  const { pending, run } = useServerAction();
+export function StatusControls({ candidateName }: { candidateName: string }) {
+  const { status, pending, change } = useApplicationStatus();
 
   if (status === "WITHDRAWN") {
     return (
@@ -33,8 +23,8 @@ export function StatusControls({
         value={status}
         disabled={pending}
         onChange={(event) => {
-          const next = event.target.value;
-          run(() => setApplicationStatus(applicationId, next));
+          const next = MANAGER_STATUSES.find((option) => option === event.target.value);
+          if (next) change(next);
         }}
       >
         {MANAGER_STATUSES.filter((option) => option !== "REJECTED" || status === "REJECTED").map(
@@ -46,9 +36,7 @@ export function StatusControls({
         )}
       </NativeSelect>
       {canChangeStatus("MANAGER", status, "REJECTED") && (
-        <RejectButton applicationId={applicationId} candidateName={candidateName}>
-          Reject
-        </RejectButton>
+        <RejectButton candidateName={candidateName}>Reject</RejectButton>
       )}
     </div>
   );

@@ -5,7 +5,7 @@ import { after } from "next/server";
 import type { JobStatus } from "@/generated/prisma/enums";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
-import { requireRole } from "@/lib/auth";
+import { requireRoleForWrite } from "@/lib/auth";
 import { assertManagerOwnsJob } from "@/lib/authz";
 import { AppError } from "@/lib/errors";
 import { ensureJobEmbedding, refreshJobEmbedding, rescoreJob } from "@/lib/job-scoring";
@@ -45,7 +45,7 @@ export async function createJob(
   publish: unknown,
 ): Promise<ActionResult<{ jobId: string }>> {
   return runAction("job.create", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     const data = jobInputSchema.parse(input);
 
     const job = await prisma.job.create({
@@ -58,19 +58,21 @@ export async function createJob(
       select: { id: true },
     });
 
-    const embedded = await tryEmbedJob(job.id);
+    // The AI indexing runs after the response, so publishing does not wait for it. If it
+    // fails, processing the first application creates it.
+    after(() => tryEmbedJob(job.id));
     revalidateJobs();
     return {
       ok: true,
       data: { jobId: job.id },
-      message: !embedded ? EMBEDDING_WARNING : publish === true ? "Job published" : "Draft saved",
+      message: publish === true ? "Job published" : "Draft saved",
     };
   });
 }
 
 export async function updateJob(jobId: string, input: unknown): Promise<ActionResult> {
   return runAction("job.update", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     await assertManagerOwnsJob(user.id, jobId);
     const data = jobInputSchema.parse(input);
 
@@ -106,7 +108,7 @@ export async function updateJob(jobId: string, input: unknown): Promise<ActionRe
 
 export async function setJobStatus(jobId: string, status: unknown): Promise<ActionResult> {
   return runAction("job.status", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     const job = await assertManagerOwnsJob(user.id, jobId);
     const next = jobStatusSchema.parse(status);
     if (!ALLOWED_TRANSITIONS[job.status].includes(next)) {

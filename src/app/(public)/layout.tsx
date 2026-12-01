@@ -7,9 +7,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <main id="main" className="flex-1">
         {children}
       </main>
-      <footer className="text-muted-foreground border-t py-6 text-center text-sm">
-        HireLoop is a demo project. Use sample data only.
-      </footer>
     </>
   );
 }

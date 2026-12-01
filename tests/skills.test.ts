@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { matchSkills, normalizeSkill, skillKey, uniqueSkills } from "@/lib/skills";
+import {
+  matchSkills,
+  normalizeSkill,
+  parseSkillInput,
+  skillKey,
+  skillWarning,
+  uniqueSkills,
+} from "@/lib/skills";
 
 describe("normalizeSkill", () => {
   it.each([
@@ -41,5 +48,44 @@ describe("uniqueSkills", () => {
 describe("matchSkills", () => {
   it("does not match skills that only share letters", () => {
     expect(matchSkills(["Java"], ["JavaScript"])).toEqual({ matched: [], missing: ["Java"] });
+  });
+});
+
+describe("typed skill lists", () => {
+  it.each([
+    "React; Node; SQL",
+    "React | Node | SQL",
+    "React\nNode\r\nSQL",
+    "React\tNode\tSQL",
+    "1. React\n2) Node\n3. SQL",
+    "• React • Node • SQL",
+    "- React\n* Node,,, SQL,",
+  ])("reads %j as three skills", (text) => {
+    expect(parseSkillInput(text)).toEqual(["React", "Node", "SQL"]);
+  });
+
+  it("keeps names containing spaces, slashes, dots and symbols", () => {
+    const names = ["Machine Learning", "CI/CD", ".NET", "Node.js", "C++", "C#"];
+    expect(parseSkillInput(names.join(", "))).toEqual(names);
+  });
+
+  it("drops entries without any letters or digits", () => {
+    expect(parseSkillInput("!!! ???, React")).toEqual(["React"]);
+    expect(parseSkillInput("!!! ???")).toEqual([]);
+  });
+
+  it.each([
+    "3+ years of React",
+    "Python (advanced)",
+    "React and Node.js",
+    "React/Redux",
+    "building good web applications",
+    "x".repeat(51),
+  ])("warns about %j", (skill) => {
+    expect(skillWarning(skill)).not.toBeNull();
+  });
+
+  it.each(["React", "CI/CD", "UI/UX", "Amazon Web Services", "Node.js"])("accepts %j", (skill) => {
+    expect(skillWarning(skill)).toBeNull();
   });
 });

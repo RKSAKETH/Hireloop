@@ -1,11 +1,10 @@
-import { ArrowLeft, Info } from "lucide-react";
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { resumeProcessors } from "@/lib/ai/provider-notice";
 import { ApplyForm } from "@/components/jobs/apply-form";
 import { SkillList } from "@/components/shared/skill-chips";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getViewer } from "@/lib/auth";
@@ -77,6 +76,8 @@ export default async function JobPage({ params }: PageProps<"/jobs/[slug]">) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
+      {/* The apply panel depends on what this visitor has done since the page loaded. */}
+      <FreshOnReturn />
       <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2">
         <Link href="/jobs">
           <ArrowLeft /> All jobs
@@ -126,14 +127,6 @@ export default async function JobPage({ params }: PageProps<"/jobs/[slug]">) {
               <ApplySection jobId={job.id} slug={job.slug} />
             </CardContent>
           </Card>
-          <Alert>
-            <Info />
-            <AlertTitle>This is a demo app</AlertTitle>
-            <AlertDescription>
-              Please upload a sample resume, not real personal data. Resumes are processed by
-              {resumeProcessors()}.
-            </AlertDescription>
-          </Alert>
         </aside>
       </div>
     </div>

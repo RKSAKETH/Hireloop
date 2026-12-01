@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { setJobStatus } from "@/actions/jobs";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { useServerAction } from "@/components/shared/use-server-action";
@@ -12,6 +13,7 @@ const ACTIONS: Record<JobStatus, { next: JobStatus; label: string }> = {
 };
 
 export function JobStatusButton({ jobId, status }: { jobId: string; status: JobStatus }) {
+  const router = useRouter();
   const { pending, run } = useServerAction();
   const { next, label } = ACTIONS[status];
 
@@ -20,7 +22,14 @@ export function JobStatusButton({ jobId, status }: { jobId: string; status: JobS
       type="button"
       pending={pending}
       variant={status === "OPEN" ? "outline" : "default"}
-      onClick={() => run(() => setJobStatus(jobId, next))}
+      onClick={() =>
+        run(
+          () => setJobStatus(jobId, next),
+          () => {
+            if (next === "OPEN") router.push("/manager/jobs");
+          },
+        )
+      }
     >
       {label}
     </SubmitButton>

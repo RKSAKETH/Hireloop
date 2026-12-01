@@ -1,3 +1,8 @@
+import {
+  ApplicationStatusProvider,
+  ManagedStatusBadge,
+} from "@/components/applicants/application-status-provider";
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { Pencil, ShieldAlert, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,11 +13,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { NativeSelect } from "@/components/shared/native-select";
 import { PageHeader } from "@/components/shared/page-header";
 import { MatchChips } from "@/components/shared/skill-chips";
-import {
-  ApplicationStatusBadge,
-  ProcessingBadge,
-  ScoreBadge,
-} from "@/components/shared/status-badges";
+import { ProcessingBadge, ScoreBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -92,6 +93,7 @@ export default async function ApplicantsPage({
   return (
     <>
       <RealtimeRefresh table="applications" />
+      <FreshOnReturn />
       <PageHeader
         title={`Applicants for ${job.title}`}
         description={`${applicants.length} shown. Scores assist your review; you make every decision.`}
@@ -178,62 +180,67 @@ export default async function ApplicantsPage({
             </TableHeader>
             <TableBody>
               {applicants.map((applicant) => (
-                <TableRow key={applicant.id}>
-                  <TableCell>
-                    <Link
-                      href={`/manager/applications/${applicant.id}`}
-                      className="font-medium hover:underline"
-                    >
-                      {applicant.candidate.fullName}
-                    </Link>
-                    <p className="text-muted-foreground max-w-48 truncate text-xs">
-                      {applicant.candidate.headline}
-                    </p>
-                    {applicant.suspiciousContent && (
-                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                        <ShieldAlert className="size-3.5" aria-hidden /> Check resume
+                <ApplicationStatusProvider
+                  key={applicant.id}
+                  applicationId={applicant.id}
+                  status={applicant.status}
+                >
+                  <TableRow>
+                    <TableCell>
+                      <Link
+                        href={`/manager/applications/${applicant.id}`}
+                        className="font-medium hover:underline"
+                      >
+                        {applicant.candidate.fullName}
+                      </Link>
+                      <p className="text-muted-foreground max-w-48 truncate text-xs">
+                        {applicant.candidate.headline}
                       </p>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <ScoreBadge score={applicant.overallScore} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col items-start gap-1">
-                      <ProcessingBadge status={applicant.processingStatus} />
-                      {applicant.processingError && (
-                        <p className="text-destructive max-w-48 text-xs whitespace-normal">
-                          {applicant.processingError}
+                      {applicant.suspiciousContent && (
+                        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                          <ShieldAlert className="size-3.5" aria-hidden /> Check resume
                         </p>
                       )}
-                      {canReprocess(applicant, now) && (
-                        <ReprocessButton applicationId={applicant.id} />
+                    </TableCell>
+                    <TableCell>
+                      <ScoreBadge score={applicant.overallScore} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <ProcessingBadge status={applicant.processingStatus} />
+                        {applicant.processingError && (
+                          <p className="text-destructive max-w-48 text-xs whitespace-normal">
+                            {applicant.processingError}
+                          </p>
+                        )}
+                        {canReprocess(applicant, now) && (
+                          <ReprocessButton applicationId={applicant.id} />
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      {applicant.processingStatus === "READY" ? (
+                        <MatchChips
+                          matched={applicant.matchedSkills}
+                          missing={applicant.missingSkills}
+                          limit={6}
+                        />
+                      ) : (
+                        <span className="text-muted-foreground text-xs">Pending</span>
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    {applicant.processingStatus === "READY" ? (
-                      <MatchChips
-                        matched={applicant.matchedSkills}
-                        missing={applicant.missingSkills}
-                        limit={6}
+                    </TableCell>
+                    <TableCell>
+                      <ManagedStatusBadge />
+                    </TableCell>
+                    <TableCell>{formatDate(applicant.createdAt)}</TableCell>
+                    <TableCell>
+                      <RowActions
+                        applicationId={applicant.id}
+                        candidateName={applicant.candidate.fullName}
                       />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">Pending</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <ApplicationStatusBadge status={applicant.status} />
-                  </TableCell>
-                  <TableCell>{formatDate(applicant.createdAt)}</TableCell>
-                  <TableCell>
-                    <RowActions
-                      applicationId={applicant.id}
-                      candidateName={applicant.candidate.fullName}
-                      status={applicant.status}
-                    />
-                  </TableCell>
-                </TableRow>
+                    </TableCell>
+                  </TableRow>
+                </ApplicationStatusProvider>
               ))}
             </TableBody>
           </Table>

@@ -1,3 +1,5 @@
+import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import type { Metadata } from "next";
 import { ConversationList } from "@/components/chat/conversation-list";
 import { PageHeader } from "@/components/shared/page-header";
@@ -12,6 +14,8 @@ export default async function CandidateMessagesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      <RealtimeRefresh table="messages" />
+      <FreshOnReturn />
       <PageHeader title="Messages" />
       <ConversationList
         conversations={conversations}

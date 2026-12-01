@@ -10,8 +10,14 @@ export function useServerAction() {
   const [pending, startTransition] = useTransition();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
-  function run<T>(action: () => Promise<ActionResult<T>>, onSuccess?: (data: T) => void) {
+  function run<T>(
+    action: () => Promise<ActionResult<T>>,
+    onSuccess?: (data: T) => void,
+    // Runs inside the transition, so useOptimistic updates last as long as the action.
+    optimistic?: () => void,
+  ) {
     startTransition(async () => {
+      optimistic?.();
       try {
         const result = await action();
         if (result.ok) {

@@ -34,9 +34,9 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verifies the token locally and refreshes an expiring session.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   const { pathname, search } = request.nextUrl;
   const needsUser = SIGNED_IN_ONLY.some(

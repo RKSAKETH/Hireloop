@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
-import { requireRole, requireUser } from "@/lib/auth";
+import { requireRoleForWrite, requireUserForWrite } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { destinationFor } from "@/lib/roles";
@@ -21,7 +21,7 @@ export async function createProfile(
   next: unknown,
 ): Promise<ActionResult<{ redirectTo: string }>> {
   return runAction("profile.create", async () => {
-    const user = await requireUser();
+    const user = await requireUserForWrite();
     const data = onboardingSchema.parse(input);
 
     try {
@@ -47,7 +47,7 @@ export async function createProfile(
 
 export async function updateCandidateProfile(input: unknown): Promise<ActionResult> {
   return runAction("profile.updateCandidate", async () => {
-    const { user } = await requireRole("CANDIDATE");
+    const { user } = await requireRoleForWrite("CANDIDATE");
     const data = candidateProfileSchema.parse(input);
     await prisma.profile.update({ where: { id: user.id }, data });
     revalidatePath("/candidate", "layout");
@@ -57,7 +57,7 @@ export async function updateCandidateProfile(input: unknown): Promise<ActionResu
 
 export async function updateManagerProfile(input: unknown): Promise<ActionResult> {
   return runAction("profile.updateManager", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     const data = managerProfileSchema.parse(input);
     await prisma.profile.update({ where: { id: user.id }, data });
     revalidatePath("/manager", "layout");

@@ -1,7 +1,8 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { generateQuestions } from "@/actions/review";
+import { useState } from "react";
+import { generateQuestions, type GeneratedQuestions } from "@/actions/review";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { useServerAction } from "@/components/shared/use-server-action";
 import { Badge } from "@/components/ui/badge";
@@ -17,8 +18,8 @@ const CATEGORY_LABELS: Record<InterviewQuestion["category"], string> = {
 
 export function QuestionsPanel({
   applicationId,
-  questions,
-  generatedAt,
+  questions: savedQuestions,
+  generatedAt: savedAt,
   ready,
 }: {
   applicationId: string;
@@ -27,7 +28,25 @@ export function QuestionsPanel({
   ready: boolean;
 }) {
   const { pending, run } = useServerAction();
+  // The action's answer arrives before the re-rendered page, so it is shown directly.
+  const [received, setReceived] = useState<GeneratedQuestions | null>(null);
+  const [answered, setAnswered] = useState(false);
+  const newer = received && (!savedAt || received.generatedAt > savedAt) ? received : null;
+  const questions = newer?.questions ?? savedQuestions;
+  const generatedAt = newer?.generatedAt ?? savedAt;
+  const writing = pending && !answered;
   const hasQuestions = questions.length > 0;
+
+  function generate() {
+    setAnswered(false);
+    run(
+      () => generateQuestions(applicationId),
+      (result) => {
+        setReceived(result);
+        setAnswered(true);
+      },
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -36,12 +55,12 @@ export function QuestionsPanel({
           type="button"
           size="sm"
           variant={hasQuestions ? "outline" : "default"}
-          pending={pending}
-          disabled={!ready}
-          onClick={() => run(() => generateQuestions(applicationId))}
+          pending={writing}
+          disabled={!ready || pending}
+          onClick={generate}
         >
-          {!pending && <Sparkles />}
-          {pending ? "Writing questions..." : hasQuestions ? "Regenerate" : "Generate questions"}
+          {!writing && <Sparkles />}
+          {writing ? "Writing questions..." : hasQuestions ? "Regenerate" : "Generate questions"}
         </SubmitButton>
         {generatedAt && (
           <span className="text-muted-foreground text-xs">Generated {formatDate(generatedAt)}</span>

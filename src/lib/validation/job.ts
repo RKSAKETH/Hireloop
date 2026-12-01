@@ -1,16 +1,20 @@
 import { z } from "zod";
 import { EmploymentType, JobStatus, WorkMode } from "@/generated/prisma/enums";
-import { uniqueSkills } from "@/lib/skills";
+import { MAX_SKILL_LENGTH, parseSkillInput } from "@/lib/skills";
 
 const MAX_SKILLS = 25;
-const MAX_SKILL_LENGTH = 50;
 
-// The form sends skills as one comma or newline separated string.
+// The form sends skills as one string. Text that yields no skill at all is refused:
+// silently saving an empty list would give every candidate full marks for skills.
 const skillList = z
   .string()
   .max(2000)
   .default("")
-  .transform((value) => uniqueSkills(value.split(/[,\n]/)))
+  .refine(
+    (value) => !value.trim() || parseSkillInput(value).length > 0,
+    "Enter skill names, such as React or SQL",
+  )
+  .transform(parseSkillInput)
   .refine((skills) => skills.length <= MAX_SKILLS, `List at most ${MAX_SKILLS} skills`)
   .refine(
     (skills) => skills.every((skill) => skill.length <= MAX_SKILL_LENGTH),

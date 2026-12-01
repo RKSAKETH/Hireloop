@@ -7,7 +7,7 @@ import {
   regenerationsUsed,
   STALE_PROCESSING_MS,
 } from "@/lib/limits";
-import { fromRealtimeRow, mergeMessages, type ChatMessage } from "@/lib/messages";
+import { fromRealtimeRow, mergeMessages, type ChatMessage, liveStatus } from "@/lib/messages";
 import { jobSlug, slugify } from "@/lib/slug";
 import { canChangeStatus } from "@/lib/status";
 import { jobInputSchema, jobSearchSchema } from "@/lib/validation/job";
@@ -167,5 +167,55 @@ describe("configuration", () => {
     expect(
       databaseConfig("postgresql://u:p@db.example.com/x?sslmode=verify-full").ssl,
     ).toBeUndefined();
+  });
+});
+
+describe("live application status", () => {
+  const announce = (createdAt: string, status: "SHORTLISTED" | "INTERVIEWING") => ({
+    id: createdAt,
+    createdAt,
+    senderId: null,
+    type: "SYSTEM" as const,
+    body: status,
+    meta: { status },
+  });
+  const server = { status: "SHORTLISTED" as const, changedAt: "2026-01-01T10:00:00.000Z" };
+
+  it("follows an announcement newer than the page", () => {
+    expect(liveStatus(server, [announce("2026-01-01T11:00:00.000Z", "INTERVIEWING")])).toBe(
+      "INTERVIEWING",
+    );
+  });
+
+  it("keeps the server value over older announcements", () => {
+    expect(liveStatus(server, [announce("2026-01-01T09:00:00.000Z", "INTERVIEWING")])).toBe(
+      "SHORTLISTED",
+    );
+  });
+
+  it("reads the status from a Realtime row and ignores unknown values", () => {
+    const row = {
+      id: "m",
+      sender_id: null,
+      type: "SYSTEM",
+      body: "b",
+      created_at: "2026-01-01T11:00:00+00:00",
+    };
+    expect(fromRealtimeRow({ ...row, meta: { status: "OFFERED" } })?.meta?.status).toBe("OFFERED");
+    expect(fromRealtimeRow({ ...row, meta: { status: "HIRED" } })?.meta?.status).toBeUndefined();
+  });
+});
+
+describe("skill text that names nothing", () => {
+  const input = {
+    title: "Engineer",
+    description: "A description that is comfortably long enough to pass.",
+    workMode: "REMOTE",
+    employmentType: "FULL_TIME",
+  };
+
+  it("is refused instead of becoming an empty list", () => {
+    expect(jobInputSchema.safeParse({ ...input, requiredSkills: "!!! ???" }).success).toBe(false);
+    expect(jobInputSchema.safeParse({ ...input, requiredSkills: "" }).success).toBe(true);
   });
 });

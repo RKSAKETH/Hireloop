@@ -40,6 +40,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Hides the round "N" badge in development. Errors are still shown.
+  devIndicators: false,
+  experimental: {
+    // Reuse a visited page for 30 seconds so going back to it is instant. Pages with
+    // live data refresh themselves in the background (components/realtime).
+    staleTimes: { dynamic: 30 },
+  },
   turbopack: {
     rules: {
       "*.css": {

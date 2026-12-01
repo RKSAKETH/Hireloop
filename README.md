@@ -3,8 +3,8 @@
 AI-assisted hiring for small companies: post jobs, collect PDF resumes, review an **explainable**
 ranking, generate interview questions, chat with candidates and send a Cal.com booking link.
 
-> **Demo project.** Use sample resumes, not real personal data. Resumes are processed by Google's
-> Gemini API.
+> Resumes are processed by Google's Gemini API, and also by Groq's API when `LLM_PROVIDER=groq`.
+> Check both providers' data terms before accepting real resumes.
 
 ## The problem
 
@@ -122,7 +122,11 @@ regenerated.
 - **Authorization in code.** Every page, server action and route handler calls the helpers in
   `src/lib/auth.ts`, then an ownership check from `src/lib/authz.ts`. Other people's resources
   return 404.
-- **`getUser()` only.** The session cookie is verified with the Auth server before it is trusted.
+- **Verified sessions only.** Pages verify the token's signature with `getClaims()`, normally
+  without a network call. Everything that changes data, and the resume link, also asks the Auth
+  server with `getUser()`. A revoked session can therefore still read pages until its token expires
+  (one hour by default). `getSession()` is never used. Projects with a legacy shared-secret JWT key
+  fall back to an Auth server call.
 - **Role is written once**, at onboarding. Update schemas drop `role` and `email`.
 - **Separate candidate queries.** Candidate data is selected and rebuilt field by field
   (`src/lib/dto.ts`) and tested for leaks.
@@ -314,7 +318,7 @@ curl -X POST http://localhost:3000/api/dev/test-email -H "Authorization: Bearer 
    ones reach the browser; never add that prefix to a secret.
 5. Deploy. Set `NEXT_PUBLIC_APP_URL` to the production URL and **redeploy** (public variables are
    fixed at build time).
-6. Choose a function region near your database (**Settings → Functions**).
+6. `vercel.json` runs functions in Tokyo (`hnd1`). Change it to the region nearest your database.
 7. Supabase: set the Site URL to the production URL and add `https://<your-app>.vercel.app/**` to the
    redirect URLs.
 8. Google: add the production URL to the authorized JavaScript origins, then **publish** the app under

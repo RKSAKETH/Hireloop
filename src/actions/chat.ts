@@ -1,10 +1,14 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
-import { requireProfile, requireRole } from "@/lib/auth";
+import {
+  requireProfile,
+  requireProfileForWrite,
+  requireRoleForWrite,
+  requireUser,
+} from "@/lib/auth";
 import { assertConversationParticipant } from "@/lib/authz";
 import { parseCalLink } from "@/lib/cal";
 import { loadMessages } from "@/lib/chat-data";
@@ -18,9 +22,13 @@ const WITHDRAWN = "This application was withdrawn, so the conversation is closed
 
 export async function sendMessage(input: unknown): Promise<ActionResult<ChatMessage>> {
   return runAction("chat.send", async () => {
-    const { user } = await requireProfile();
+    const user = await requireUser();
     const { conversationId, id, body } = sendMessageSchema.parse(input);
-    const conversation = await assertConversationParticipant(user.id, conversationId);
+    // Independent checks, run together so the sender waits for the slowest one only.
+    const [, conversation] = await Promise.all([
+      requireProfileForWrite(),
+      assertConversationParticipant(user.id, conversationId),
+    ]);
     if (conversation.application.status === "WITHDRAWN") throw new AppError(WITHDRAWN, 409);
 
     const { message, isNew } = await prisma.$transaction(async (tx) => {
@@ -73,9 +81,12 @@ export async function sendMessage(input: unknown): Promise<ActionResult<ChatMess
 
 export async function sendInterviewInvite(input: unknown): Promise<ActionResult<ChatMessage>> {
   return runAction("chat.invite", async () => {
-    const { user, profile } = await requireRole("MANAGER");
+    const user = await requireUser();
     const { conversationId, note } = inviteSchema.parse(input);
-    const conversation = await assertConversationParticipant(user.id, conversationId);
+    const [{ profile }, conversation] = await Promise.all([
+      requireRoleForWrite("MANAGER"),
+      assertConversationParticipant(user.id, conversationId),
+    ]);
     if (conversation.application.status === "WITHDRAWN") throw new AppError(WITHDRAWN, 409);
 
     // Validated again at send time, not only when it was saved.
@@ -117,9 +128,12 @@ export async function fetchMessages(conversationId: string): Promise<ActionResul
   });
 }
 
-export async function markConversationRead(conversationId: string): Promise<ActionResult> {
+/** `changed` tells the browser to update its unread badge. */
+export async function markConversationRead(
+  conversationId: string,
+): Promise<ActionResult<{ changed: boolean }>> {
   return runAction("chat.read", async () => {
-    const { user } = await requireProfile();
+    const { user } = await requireProfileForWrite();
     const { side } = await assertConversationParticipant(user.id, conversationId);
     const column = side === "MANAGER" ? "managerLastReadAt" : "candidateLastReadAt";
 
@@ -130,14 +144,14 @@ export async function markConversationRead(conversationId: string): Promise<Acti
     const readAt = conversation[column];
     const { lastMessageAt } = conversation;
 
-    // Writing (and re-rendering the badges) only when something was actually unread.
-    if (lastMessageAt && (!readAt || readAt < lastMessageAt)) {
+    // Writing only when something was actually unread.
+    const changed = Boolean(lastMessageAt && (!readAt || readAt < lastMessageAt));
+    if (changed) {
       await prisma.conversation.update({
         where: { id: conversationId },
         data: { [column]: new Date() },
       });
-      revalidatePath(side === "MANAGER" ? "/manager" : "/candidate", "layout");
     }
-    return { ok: true, data: undefined };
+    return { ok: true, data: { changed } };
   });
 }

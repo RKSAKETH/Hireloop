@@ -151,7 +151,19 @@ from SYSTEM messages.
 
 Lists and dashboards treat an event only as a signal to re-render on the server, so data always passes
 through the authorized queries. The chat shows new rows immediately, merges them with server history
-by message id, and refetches after reconnecting.
+by message id, and refetches after reconnecting. The candidate's status badge and timeline are
+updated from the same system messages, and the unread badge fetches only a number from
+`/api/unread`.
+
+## Speed
+
+- Pages verify the session token locally (`getClaims`); actions that change data also ask the Auth
+  server.
+- Idle database connections are kept (five minutes locally, 30 seconds on Vercel), related rows are
+  loaded in one statement (Prisma `relationJoins`), and independent queries run together.
+- The browser reuses a visited page for 30 seconds. If an event reported a change since the page was
+  first shown, it is refreshed in the background on return.
+- A status change is shown optimistically and reverts if saving fails.
 
 The `applications` policy calls `private.manages_job()`, a security definer function. A plain
 subquery on `jobs` inside the policy would itself be filtered by RLS on `jobs`, which has no policy,

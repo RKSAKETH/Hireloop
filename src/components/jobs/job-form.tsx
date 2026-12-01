@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createJob, updateJob } from "@/actions/jobs";
+import { SkillInput } from "@/components/jobs/skill-input";
 import { Field } from "@/components/shared/field";
 import { NativeSelect } from "@/components/shared/native-select";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -50,7 +51,9 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
     } else {
       run(
         () => createJob(input, publish),
-        ({ jobId: createdId }) => router.push(`/manager/jobs/${createdId}`),
+        // A published job is finished: back to the list. A draft stays open for editing.
+        ({ jobId: createdId }) =>
+          router.push(publish ? "/manager/jobs" : `/manager/jobs/${createdId}`),
       );
     }
   }
@@ -128,16 +131,17 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
       <Field
         id="requiredSkills"
         label="Required skills"
-        hint="Separate with commas. These drive 35% of the ranking."
+        hint="Type a skill, then press Enter or comma. These drive 35% of the ranking."
         errors={fieldErrors.requiredSkills}
         className="sm:col-span-2"
       >
-        <Textarea
+        <SkillInput
           id="requiredSkills"
           name="requiredSkills"
           defaultValue={values.requiredSkills}
-          rows={2}
           placeholder="TypeScript, React, PostgreSQL"
+          invalid={invalid("requiredSkills")}
+          emptyNote="With no required skills, every candidate gets full marks for skills."
         />
       </Field>
       <Field
@@ -148,12 +152,12 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
         errors={fieldErrors.niceToHaveSkills}
         className="sm:col-span-2"
       >
-        <Textarea
+        <SkillInput
           id="niceToHaveSkills"
           name="niceToHaveSkills"
           defaultValue={values.niceToHaveSkills}
-          rows={2}
           placeholder="Docker, AWS"
+          invalid={invalid("niceToHaveSkills")}
         />
       </Field>
 

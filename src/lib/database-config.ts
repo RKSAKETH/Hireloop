@@ -17,6 +17,10 @@ export function databaseConfig(connectionString: string): PoolConfig {
     max: 5,
     // Notice dead connections, and fail a stalled connect instead of waiting indefinitely.
     keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
+    // Reconnecting to a distant database takes several round trips, so idle connections
+    // are kept. Serverless instances are paused between requests, so they let go sooner.
+    idleTimeoutMillis: process.env.VERCEL ? 30_000 : 5 * 60_000,
     connectionTimeoutMillis: 15_000,
     ...(needsDefaultTls ? { ssl: { rejectUnauthorized: false } } : {}),
   };

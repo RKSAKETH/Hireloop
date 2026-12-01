@@ -1,7 +1,7 @@
 // Message shapes shared by the server and the chat component.
 
 import { z } from "zod";
-import { MessageType } from "@/generated/prisma/enums";
+import { ApplicationStatus, MessageType } from "@/generated/prisma/enums";
 
 export const MESSAGE_MAX = 2000;
 export const INVITE_NOTE_MAX = 500;
@@ -10,6 +10,8 @@ const metaSchema = z
   .object({
     calLink: z.string().optional(),
     note: z.string().nullable().optional(),
+    // Set on the system message that announces a status change.
+    status: z.enum(ApplicationStatus).optional().catch(undefined),
   })
   .nullable()
   .catch(null);
@@ -75,6 +77,23 @@ export function mergeMessages(...lists: ChatMessage[][]): ChatMessage[] {
   return [...byId.values()].sort(
     (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
   );
+}
+
+/**
+ * The application status as far as the browser knows it: the server's value, unless a
+ * later status announcement has arrived since the page was rendered.
+ */
+export function liveStatus(
+  server: { status: ApplicationStatus; changedAt: string | null },
+  messages: ChatMessage[],
+): ApplicationStatus {
+  const latest = mergeMessages(messages).findLast(
+    (message) => message.type === "SYSTEM" && message.meta?.status,
+  );
+  if (!latest?.meta?.status) return server.status;
+  return !server.changedAt || latest.createdAt > server.changedAt
+    ? latest.meta.status
+    : server.status;
 }
 
 export const sendMessageSchema = z.object({

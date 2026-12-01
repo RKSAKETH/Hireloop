@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
 import { changeApplicationStatus } from "@/lib/application-status";
-import { requireRole } from "@/lib/auth";
+import { requireRoleForWrite } from "@/lib/auth";
 import { assertCandidateOwnsApplication } from "@/lib/authz";
 
 export async function withdrawApplication(applicationId: string): Promise<ActionResult> {
   return runAction("candidate.withdraw", async () => {
-    const { user } = await requireRole("CANDIDATE");
+    const { user } = await requireRoleForWrite("CANDIDATE");
     await assertCandidateOwnsApplication(user.id, applicationId);
     await changeApplicationStatus({
       applicationId,

@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { setApplicationStatus } from "@/actions/review";
+import { useApplicationStatus } from "@/components/applicants/application-status-provider";
 import { SubmitButton } from "@/components/shared/submit-button";
-import { useServerAction } from "@/components/shared/use-server-action";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -18,18 +17,16 @@ import { Button } from "@/components/ui/button";
 
 /** Rejection always asks for confirmation: it emails the candidate. */
 export function RejectButton({
-  applicationId,
   candidateName,
   size,
   children,
 }: {
-  applicationId: string;
   candidateName: string;
   size?: "sm" | "default";
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const { pending, run } = useServerAction();
+  const { pending, change } = useApplicationStatus();
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
@@ -51,12 +48,10 @@ export function RejectButton({
             type="button"
             variant="destructive"
             pending={pending}
-            onClick={() =>
-              run(
-                () => setApplicationStatus(applicationId, "REJECTED"),
-                () => setOpen(false),
-              )
-            }
+            onClick={() => {
+              setOpen(false);
+              change("REJECTED");
+            }}
           >
             Reject
           </SubmitButton>

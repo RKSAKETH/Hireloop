@@ -1,19 +1,23 @@
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
+import {
+  LiveApplication,
+  LiveStatusBadge,
+  LiveTimeline,
+  LiveWithdrawButton,
+} from "@/components/jobs/live-application";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChatPanel } from "@/components/chat/chat-panel";
-import { WithdrawButton } from "@/components/jobs/withdraw-button";
 import { PageHeader } from "@/components/shared/page-header";
-import { ApplicationStatusBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { assertCandidateOwnsApplication, orNotFound } from "@/lib/authz";
-import { loadMessages } from "@/lib/chat-data";
+import { loadApplicationMessages } from "@/lib/chat-data";
 import { candidateApplicationSelect, toCandidateApplicationDTO } from "@/lib/dto";
-import { EMPLOYMENT_TYPE_LABELS, formatDate, WORK_MODE_LABELS } from "@/lib/format";
+import { EMPLOYMENT_TYPE_LABELS, WORK_MODE_LABELS } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { canChangeStatus } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Application" };
 
@@ -25,23 +29,20 @@ export default async function CandidateApplicationPage({
   await orNotFound(assertCandidateOwnsApplication(user.id, id));
 
   // The candidate query: scores, AI output and notes are never selected.
-  const row = await prisma.application.findUniqueOrThrow({
-    where: { id },
-    select: candidateApplicationSelect,
-  });
+  const [row, messages] = await Promise.all([
+    prisma.application.findUniqueOrThrow({ where: { id }, select: candidateApplicationSelect }),
+    loadApplicationMessages(id),
+  ]);
   const application = toCandidateApplicationDTO(row);
   const { job, conversationId } = application;
-  const messages = conversationId ? await loadMessages(conversationId) : [];
-
-  const timeline = [
-    { key: "applied", label: "Application submitted", at: application.appliedAt.toISOString() },
-    ...messages
-      .filter((message) => message.type === "SYSTEM")
-      .map((message) => ({ key: message.id, label: message.body, at: message.createdAt })),
-  ];
 
   return (
-    <>
+    <LiveApplication
+      status={application.status}
+      statusChangedAt={application.statusChangedAt?.toISOString() ?? null}
+      initialMessages={messages}
+    >
+      <FreshOnReturn />
       <Button asChild variant="ghost" size="sm" className="mb-3 -ml-2">
         <Link href="/candidate/applications">
           <ArrowLeft /> My applications
@@ -52,14 +53,10 @@ export default async function CandidateApplicationPage({
         description={
           <span className="flex flex-wrap items-center gap-2">
             {job.companyName}
-            <ApplicationStatusBadge status={application.status} />
+            <LiveStatusBadge />
           </span>
         }
-        actions={
-          canChangeStatus("CANDIDATE", application.status, "WITHDRAWN") ? (
-            <WithdrawButton applicationId={id} />
-          ) : undefined
-        }
+        actions={<LiveWithdrawButton applicationId={id} />}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
@@ -71,18 +68,7 @@ export default async function CandidateApplicationPage({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ol className="border-primary/40 ml-1 space-y-4 border-l-2 pl-4">
-                {timeline.map((entry) => (
-                  <li key={entry.key} className="relative">
-                    <span
-                      className="bg-primary absolute top-1.5 -left-[1.3rem] size-2.5 rounded-full"
-                      aria-hidden
-                    />
-                    <p className="text-sm font-medium">{entry.label}</p>
-                    <p className="text-muted-foreground text-xs">{formatDate(entry.at)}</p>
-                  </li>
-                ))}
-              </ol>
+              <LiveTimeline appliedAt={application.appliedAt.toISOString()} />
             </CardContent>
           </Card>
 
@@ -149,6 +135,6 @@ export default async function CandidateApplicationPage({
           </Card>
         )}
       </div>
-    </>
+    </LiveApplication>
   );
 }

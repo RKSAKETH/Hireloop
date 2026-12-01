@@ -1,3 +1,8 @@
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
+import {
+  ApplicationStatusProvider,
+  ManagedStatusBadge,
+} from "@/components/applicants/application-status-provider";
 import { ArrowLeft, CheckCircle2, CircleAlert, ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,14 +18,14 @@ import { ChatPanel } from "@/components/chat/chat-panel";
 import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
 import { PageHeader } from "@/components/shared/page-header";
 import { MatchChips } from "@/components/shared/skill-chips";
-import { ApplicationStatusBadge, ProcessingBadge } from "@/components/shared/status-badges";
+import { ProcessingBadge } from "@/components/shared/status-badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { interviewQuestionSchema, parsedProfileSchema } from "@/lib/ai/schemas";
 import { requireRole } from "@/lib/auth";
 import { assertManagerOwnsApplication, orNotFound } from "@/lib/authz";
-import { loadMessages } from "@/lib/chat-data";
+import { loadApplicationMessages } from "@/lib/chat-data";
 import { managerApplicationDetailSelect } from "@/lib/dto";
 import { formatDate } from "@/lib/format";
 import { canReprocess } from "@/lib/limits";
@@ -69,7 +74,7 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
   const { user, profile: manager } = await requireRole("MANAGER");
   await orNotFound(assertManagerOwnsApplication(user.id, id));
 
-  const [application, questionSet] = await Promise.all([
+  const [application, questionSet, messages] = await Promise.all([
     prisma.application.findUniqueOrThrow({
       where: { id },
       select: managerApplicationDetailSelect,
@@ -80,13 +85,13 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
       orderBy: { createdAt: "desc" },
       select: { questions: true, createdAt: true },
     }),
+    loadApplicationMessages(id),
   ]);
 
   const { candidate, job } = application;
   const parsed = parsedProfileSchema.safeParse(application.parsedProfile);
   const questions = z.array(interviewQuestionSchema).safeParse(questionSet?.questions);
   const conversationId = application.conversation?.id;
-  const messages = conversationId ? await loadMessages(conversationId) : [];
   const ready = application.processingStatus === "READY";
 
   const contactLinks = [
@@ -95,8 +100,9 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
   ];
 
   return (
-    <>
+    <ApplicationStatusProvider applicationId={id} status={application.status}>
       <RealtimeRefresh table="applications" />
+      <FreshOnReturn />
       <Button asChild variant="ghost" size="sm" className="mb-3 -ml-2">
         <Link href={`/manager/jobs/${job.id}/applicants`}>
           <ArrowLeft /> All applicants
@@ -107,17 +113,11 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
         description={
           <span className="flex flex-wrap items-center gap-2">
             {job.title} · applied {formatDate(application.createdAt)}
-            <ApplicationStatusBadge status={application.status} />
+            <ManagedStatusBadge />
             <ProcessingBadge status={application.processingStatus} />
           </span>
         }
-        actions={
-          <StatusControls
-            applicationId={id}
-            candidateName={candidate.fullName}
-            status={application.status}
-          />
-        }
+        actions={<StatusControls candidateName={candidate.fullName} />}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -268,6 +268,6 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
           </Panel>
         </div>
       </div>
-    </>
+    </ApplicationStatusProvider>
   );
 }

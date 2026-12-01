@@ -1,8 +1,11 @@
 import "server-only";
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { z } from "zod";
 import type { Role } from "@/generated/prisma/enums";
+import { AppError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { homePathFor } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -18,27 +21,58 @@ function metadataString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+const claimsSchema = z.object({
+  sub: z.uuid(),
+  email: z.string().min(1),
+  is_anonymous: z.boolean().optional(),
+  user_metadata: z.record(z.string(), z.unknown()).catch({}),
+});
+
 /**
- * The signed-in user, or null. `getUser()` asks the Supabase Auth server to verify the
- * token; `getSession()` only reads the cookie, so it must never be used to authorize.
+ * The signed-in user, or null. `getClaims()` verifies the token's signature against the
+ * project's public key, normally without a network call. It cannot tell that a session
+ * was revoked until the token expires, so anything that changes data also asks the Auth
+ * server (`confirmSession`). `getSession()` verifies nothing and is never used.
  * `cache` de-duplicates the call within one request.
  */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return null;
+  const { data } = await supabase.auth.getClaims();
+  const claims = claimsSchema.safeParse(data?.claims);
+  if (!claims.success || claims.data.is_anonymous) return null;
 
-  const metadata = user.user_metadata;
+  const metadata = claims.data.user_metadata;
   const avatar = metadataString(metadata.avatar_url);
   return {
-    id: user.id,
-    email: user.email,
+    id: claims.data.sub,
+    email: claims.data.email,
     suggestedName: metadataString(metadata.full_name) ?? metadataString(metadata.name) ?? "",
     avatarUrl: avatar?.startsWith("https://") ? avatar : null,
   };
 });
+
+/**
+ * Asks the Auth server whether the session is still valid. If it is not, the cookies are
+ * cleared. Only call this where cookies can be written: actions and route handlers.
+ */
+export async function isSessionLive(): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (user) return true;
+  // An unreachable Auth server must not sign anyone out.
+  if (error && isAuthRetryableFetchError(error)) {
+    throw new AppError("We could not verify your sign-in. Please try again.", 503);
+  }
+  await supabase.auth.signOut({ scope: "local" });
+  return false;
+}
+
+export async function confirmSession(): Promise<void> {
+  if (!(await isSessionLive())) redirect("/login");
+}
 
 export const getProfile = cache((userId: string) =>
   prisma.profile.findUnique({ where: { id: userId } }),
@@ -68,5 +102,23 @@ export async function requireProfile() {
 export async function requireRole(role: Role) {
   const session = await requireProfile();
   if (session.profile.role !== role) redirect(homePathFor(session.profile.role));
+  return session;
+}
+
+// Variants for server actions that change data. The Auth server check runs alongside the
+// profile lookup, so it adds little waiting time.
+
+export async function requireUserForWrite(): Promise<SessionUser> {
+  const [user] = await Promise.all([requireUser(), confirmSession()]);
+  return user;
+}
+
+export async function requireProfileForWrite() {
+  const [session] = await Promise.all([requireProfile(), confirmSession()]);
+  return session;
+}
+
+export async function requireRoleForWrite(role: Role) {
+  const [session] = await Promise.all([requireRole(role), confirmSession()]);
   return session;
 }

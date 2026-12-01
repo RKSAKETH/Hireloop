@@ -2,24 +2,20 @@
 
 import { Star, X } from "lucide-react";
 import Link from "next/link";
-import { setApplicationStatus } from "@/actions/review";
+import { useApplicationStatus } from "@/components/applicants/application-status-provider";
 import { RejectButton } from "@/components/applicants/reject-button";
 import { SubmitButton } from "@/components/shared/submit-button";
-import { useServerAction } from "@/components/shared/use-server-action";
 import { Button } from "@/components/ui/button";
-import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { canChangeStatus } from "@/lib/status";
 
 export function RowActions({
   applicationId,
   candidateName,
-  status,
 }: {
   applicationId: string;
   candidateName: string;
-  status: ApplicationStatus;
 }) {
-  const { pending, run } = useServerAction();
+  const { status, pending, change } = useApplicationStatus();
 
   return (
     <div className="flex justify-end gap-1">
@@ -29,14 +25,14 @@ export function RowActions({
           size="sm"
           variant="outline"
           pending={pending}
-          onClick={() => run(() => setApplicationStatus(applicationId, "SHORTLISTED"))}
+          onClick={() => change("SHORTLISTED")}
           aria-label={`Shortlist ${candidateName}`}
         >
           {!pending && <Star />} Shortlist
         </SubmitButton>
       )}
       {canChangeStatus("MANAGER", status, "REJECTED") && (
-        <RejectButton applicationId={applicationId} candidateName={candidateName} size="sm">
+        <RejectButton candidateName={candidateName} size="sm">
           <X /> Reject
         </RejectButton>
       )}

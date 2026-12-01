@@ -83,6 +83,34 @@ export function uniqueSkills(skills: readonly string[]): string[] {
   return result;
 }
 
+// Not spaces or "/", which are part of names such as "machine learning" and "CI/CD".
+export const SKILL_SEPARATORS = /[,;|\t\n\r•]+/;
+const LIST_MARKER = /^\s*(?:\d{1,2}[.)]\s+|[-*–·▪‣◦]\s*)+/;
+export const MAX_SKILL_LENGTH = 50;
+
+/** Turns typed or pasted text into a clean list of skills. */
+export function parseSkillInput(value: string): string[] {
+  return uniqueSkills(value.split(SKILL_SEPARATORS).map((part) => part.replace(LIST_MARKER, "")));
+}
+
+/** Why a skill is unlikely to match what resumes say, or null if it looks fine. */
+export function skillWarning(skill: string): string | null {
+  if (skill.length > MAX_SKILL_LENGTH) {
+    return `Too long: keep each skill under ${MAX_SKILL_LENGTH} characters.`;
+  }
+  if (/\b(years?|yrs?)\b/i.test(skill)) {
+    return "Put years in Minimum experience, and keep only the skill name here.";
+  }
+  if (/[()]/.test(skill)) return "Details in brackets stop this from matching.";
+  if (/ and | or | & /i.test(skill) || /[^/\s]{4,}\/[^/\s]{4,}/.test(skill)) {
+    return "This looks like more than one skill. Add them separately.";
+  }
+  if (skill.trim().split(/\s+/).length > 3) {
+    return "This looks like a sentence. Use a short skill name.";
+  }
+  return null;
+}
+
 /** Splits `wanted` into the skills the candidate has and the ones they lack. */
 export function matchSkills(
   wanted: readonly string[],

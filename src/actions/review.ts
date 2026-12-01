@@ -6,11 +6,11 @@ import { z } from "zod";
 import { activeModelName } from "@/lib/ai/generate";
 import { generateInterviewQuestions } from "@/lib/ai/questions";
 import { errorStatus } from "@/lib/ai/retry";
-import { parsedProfileSchema } from "@/lib/ai/schemas";
+import { parsedProfileSchema, type InterviewQuestion } from "@/lib/ai/schemas";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
 import { changeApplicationStatus } from "@/lib/application-status";
-import { requireRole } from "@/lib/auth";
+import { requireRoleForWrite } from "@/lib/auth";
 import { assertManagerOwnsApplication } from "@/lib/authz";
 import { AppError } from "@/lib/errors";
 import { logError } from "@/lib/log";
@@ -28,7 +28,7 @@ export async function setApplicationStatus(
   status: unknown,
 ): Promise<ActionResult> {
   return runAction("review.status", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     await assertManagerOwnsApplication(user.id, applicationId);
     const to = managerStatusSchema.parse(status);
 
@@ -46,7 +46,7 @@ export async function saveManagerNotes(
   notes: unknown,
 ): Promise<ActionResult> {
   return runAction("review.notes", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     await assertManagerOwnsApplication(user.id, applicationId);
     await prisma.application.update({
       where: { id: applicationId },
@@ -60,16 +60,20 @@ export async function saveManagerNotes(
 /** A 60 second link, created only after the ownership check. */
 export async function getResumeUrl(applicationId: string): Promise<ActionResult<{ url: string }>> {
   return runAction("review.resume", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     const application = await assertManagerOwnsApplication(user.id, applicationId);
     const url = await createResumeSignedUrl(application.resumePath);
     return { ok: true, data: { url } };
   });
 }
 
-export async function generateQuestions(applicationId: string): Promise<ActionResult> {
+export type GeneratedQuestions = { questions: InterviewQuestion[]; generatedAt: string };
+
+export async function generateQuestions(
+  applicationId: string,
+): Promise<ActionResult<GeneratedQuestions>> {
   return runAction("review.questions", async () => {
-    const { user } = await requireRole("MANAGER");
+    const { user } = await requireRoleForWrite("MANAGER");
     await assertManagerOwnsApplication(user.id, applicationId);
 
     const application = await prisma.application.findUniqueOrThrow({
@@ -101,12 +105,13 @@ export async function generateQuestions(applicationId: string): Promise<ActionRe
       await assertQuestionRate(tx, applicationId);
       return tx.interviewQuestionSet.create({
         data: { applicationId, questions: [] },
-        select: { id: true },
+        select: { id: true, createdAt: true },
       });
     });
 
+    let questions: InterviewQuestion[];
     try {
-      const questions = await generateInterviewQuestions(
+      questions = await generateInterviewQuestions(
         application.job,
         profile.data,
         application.gaps,
@@ -128,6 +133,11 @@ export async function generateQuestions(applicationId: string): Promise<ActionRe
     }
 
     revalidatePath(`/manager/applications/${applicationId}`);
-    return { ok: true, data: undefined, message: "Interview questions ready" };
+    // Returned as well, so the page can show them together with the confirmation.
+    return {
+      ok: true,
+      data: { questions, generatedAt: reserved.createdAt.toISOString() },
+      message: "Interview questions ready",
+    };
   });
 }

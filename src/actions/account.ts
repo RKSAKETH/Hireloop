@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
-import { requireRole } from "@/lib/auth";
+import { requireRoleForWrite } from "@/lib/auth";
 import { logError } from "@/lib/log";
 import { prisma } from "@/lib/prisma";
 import { deleteCandidateResumes } from "@/lib/storage";
@@ -19,7 +19,7 @@ const confirmationSchema = z.literal("DELETE", { error: "Type DELETE to confirm"
  */
 export async function deleteCandidateAccount(confirmation: unknown): Promise<ActionResult> {
   return runAction("account.delete", async () => {
-    const { user } = await requireRole("CANDIDATE");
+    const { user } = await requireRoleForWrite("CANDIDATE");
     confirmationSchema.parse(confirmation);
 
     const applications = await prisma.application.findMany({

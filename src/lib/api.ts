@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getViewer } from "@/lib/auth";
+import { getViewer, isSessionLive } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { logError } from "@/lib/log";
 import type { Role } from "@/generated/prisma/enums";
@@ -17,6 +17,8 @@ export async function requireApiRole(request: Request, role: Role) {
   if (!isSameOrigin(request)) throw new AppError("Cross-origin request refused.", 403);
   const viewer = await getViewer();
   if (!viewer?.profile) throw new AppError("Sign in to continue.", 401);
+  // These routes change data, so the Auth server confirms the session too.
+  if (!(await isSessionLive())) throw new AppError("Sign in to continue.", 401);
   if (viewer.profile.role !== role) throw new AppError("This is not available to you.", 403);
   return { user: viewer.user, profile: viewer.profile };
 }

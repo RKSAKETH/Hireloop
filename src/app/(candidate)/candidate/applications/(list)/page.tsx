@@ -1,3 +1,5 @@
+import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
+import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { FileSearch } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -35,6 +37,8 @@ export default async function CandidateApplicationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      <RealtimeRefresh table="messages" />
+      <FreshOnReturn />
       <PageHeader title="My applications" actions={applications.length > 0 ? browse : undefined} />
       {applications.length === 0 ? (
         <EmptyState

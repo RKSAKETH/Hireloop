@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { fetchMessages, markConversationRead, sendMessage } from "@/actions/chat";
 import { InviteCard } from "@/components/chat/invite-card";
 import { InviteDialog } from "@/components/chat/invite-dialog";
+import { useLiveApplication } from "@/components/jobs/live-application";
+import { useUnread } from "@/components/layout/unread-provider";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { fromRealtimeRow, mergeMessages, MESSAGE_MAX, type ChatMessage } from "@/lib/messages";
@@ -45,10 +47,17 @@ export function ChatPanel({
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const messages = mergeMessages(initialMessages, local);
+  const { refresh: refreshUnread } = useUnread();
+  // Present on the candidate's page, which shows status changes announced in the chat.
+  const publish = useLiveApplication()?.publish;
 
-  const add = useCallback((...incoming: ChatMessage[]) => {
-    setLocal((current) => mergeMessages(current, incoming));
-  }, []);
+  const add = useCallback(
+    (...incoming: ChatMessage[]) => {
+      setLocal((current) => mergeMessages(current, incoming));
+      publish?.(incoming);
+    },
+    [publish],
+  );
 
   // Subscribe on mount, unsubscribe on unmount.
   useEffect(() => {
@@ -99,12 +108,15 @@ export function ChatPanel({
   useEffect(() => {
     if (!lastIncomingId) return;
     const markRead = () => {
-      if (document.visibilityState === "visible") void markConversationRead(conversationId);
+      if (document.visibilityState !== "visible") return;
+      void markConversationRead(conversationId).then((result) => {
+        if (result.ok && result.data.changed) refreshUnread();
+      });
     };
     markRead();
     document.addEventListener("visibilitychange", markRead);
     return () => document.removeEventListener("visibilitychange", markRead);
-  }, [conversationId, lastIncomingId]);
+  }, [conversationId, lastIncomingId, refreshUnread]);
 
   // Candidates can write once the manager has sent something.
   const opened =

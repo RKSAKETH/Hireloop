@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const DEBOUNCE_MS = 600;
+const DEBOUNCE_MS = 250;
 
 /**
  * Re-renders the current page on the server when rows the user may read change.
