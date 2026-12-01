@@ -13,6 +13,8 @@ import {
 } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
+import { displayName } from "@/lib/blind";
+import { isBlindReview } from "@/lib/blind-server";
 import { listConversations } from "@/lib/conversations";
 import { APPLICATION_STATUS_LABELS, formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -48,6 +50,7 @@ function Section({
 
 export default async function ManagerDashboard() {
   const { user, profile } = await requireRole("MANAGER");
+  const blind = await isBlindReview();
   const mine = { job: { managerId: user.id } };
   const waitingForReview = {
     ...mine,
@@ -69,6 +72,7 @@ export default async function ManagerDashboard() {
         take: QUEUE_LIMIT,
         select: {
           id: true,
+          status: true,
           overallScore: true,
           similarityScore: true,
           skillScore: true,
@@ -96,7 +100,7 @@ export default async function ManagerDashboard() {
           job: { select: { title: true } },
         },
       }),
-      listConversations(user.id, "MANAGER"),
+      listConversations(user.id, "MANAGER", blind),
     ]);
 
   const count = new Map(byStatus.map((row) => [row.status, row._count._all]));
@@ -176,7 +180,7 @@ export default async function ManagerDashboard() {
                       </span>
                       <span className="min-w-0 space-y-1.5">
                         <span className="block truncate font-medium">
-                          {application.candidate.fullName}
+                          {displayName(blind, application, application.candidate.fullName)}
                           <span className="text-muted-foreground font-normal">
                             {" "}
                             · {application.job.title}
@@ -219,7 +223,7 @@ export default async function ManagerDashboard() {
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
-                          {application.candidate.fullName}
+                          {displayName(blind, application, application.candidate.fullName)}
                         </span>
                         <span className="text-muted-foreground block truncate text-sm">
                           {application.job.title} · {formatDate(application.createdAt)}

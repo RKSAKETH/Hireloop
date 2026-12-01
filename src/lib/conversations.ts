@@ -1,5 +1,6 @@
 import "server-only";
 
+import { displayName, isMasked } from "@/lib/blind";
 import { prisma } from "@/lib/prisma";
 
 export type Side = "MANAGER" | "CANDIDATE";
@@ -44,6 +45,7 @@ export type ConversationSummary = {
 export async function listConversations(
   userId: string,
   side: Side,
+  blind = false,
 ): Promise<ConversationSummary[]> {
   const [conversations, unread] = await Promise.all([
     prisma.conversation.findMany({
@@ -55,6 +57,7 @@ export async function listConversations(
         lastMessageAt: true,
         application: {
           select: {
+            status: true,
             candidate: { select: { fullName: true } },
             job: { select: { title: true, manager: { select: { companyName: true } } } },
           },
@@ -65,16 +68,23 @@ export async function listConversations(
     unreadCounts(userId),
   ]);
 
-  return conversations.map(({ id, applicationId, lastMessageAt, application, messages }) => ({
-    id,
-    applicationId,
-    lastMessageAt,
-    title: side === "MANAGER" ? application.candidate.fullName : application.job.title,
-    subtitle:
-      side === "MANAGER"
+  return conversations.map(({ id, applicationId, lastMessageAt, application, messages }) => {
+    const manager = side === "MANAGER";
+    // Message text can name its author, so blind review hides it too.
+    const masked = manager && isMasked(blind, application.status);
+    const identity = { id: applicationId, status: application.status };
+    return {
+      id,
+      applicationId,
+      lastMessageAt,
+      title: manager
+        ? displayName(blind, identity, application.candidate.fullName)
+        : application.job.title,
+      subtitle: manager
         ? application.job.title
         : (application.job.manager.companyName ?? "Hiring team"),
-    preview: messages[0]?.body ?? "No messages yet",
-    unread: unread.get(id) ?? 0,
-  }));
+      preview: masked ? "Hidden until shortlisted" : (messages[0]?.body ?? "No messages yet"),
+      unread: unread.get(id) ?? 0,
+    };
+  });
 }

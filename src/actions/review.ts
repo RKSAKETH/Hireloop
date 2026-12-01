@@ -12,6 +12,8 @@ import type { ActionResult } from "@/lib/action-result";
 import { changeApplicationStatus } from "@/lib/application-status";
 import { requireRoleForWrite } from "@/lib/auth";
 import { assertManagerOwnsApplication } from "@/lib/authz";
+import { isMasked } from "@/lib/blind";
+import { isBlindReview } from "@/lib/blind-server";
 import { AppError } from "@/lib/errors";
 import { logError } from "@/lib/log";
 import { notifyStatusChange } from "@/lib/notifications";
@@ -62,6 +64,13 @@ export async function getResumeUrl(applicationId: string): Promise<ActionResult<
   return runAction("review.resume", async () => {
     const { user } = await requireRoleForWrite("MANAGER");
     const application = await assertManagerOwnsApplication(user.id, applicationId);
+    const { status } = await prisma.application.findUniqueOrThrow({
+      where: { id: applicationId },
+      select: { status: true },
+    });
+    if (isMasked(await isBlindReview(), status)) {
+      throw new AppError("Shortlist this applicant to see the resume in blind review.", 403);
+    }
     const url = await createResumeSignedUrl(application.resumePath);
     return { ok: true, data: { url } };
   });

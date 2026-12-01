@@ -6,6 +6,8 @@ import { errorStatus } from "@/lib/ai/retry";
 import { runAction } from "@/lib/action";
 import type { ActionResult } from "@/lib/action-result";
 import { requireRole } from "@/lib/auth";
+import { displayName, isMasked } from "@/lib/blind";
+import { isBlindReview } from "@/lib/blind-server";
 import { AppError } from "@/lib/errors";
 import { logError } from "@/lib/log";
 import { searchApplications, type TalentMatch } from "@/lib/vectors";
@@ -35,6 +37,20 @@ export async function searchTalent(query: unknown): Promise<ActionResult<TalentM
     }
 
     // The SQL restricts results to this manager's own jobs.
-    return { ok: true, data: await searchApplications(user.id, vector) };
+    const [matches, blind] = await Promise.all([
+      searchApplications(user.id, vector),
+      isBlindReview(),
+    ]);
+    return {
+      ok: true,
+      data: matches.map((match) => {
+        const identity = { id: match.applicationId, status: match.status };
+        return {
+          ...match,
+          candidateName: displayName(blind, identity, match.candidateName),
+          headline: isMasked(blind, match.status) ? null : match.headline,
+        };
+      }),
+    };
   });
 }

@@ -6,6 +6,7 @@ import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { Pencil, ShieldAlert, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JobViews } from "@/components/applicants/job-views";
 import { RowActions } from "@/components/applicants/row-actions";
 import { ReprocessButton } from "@/components/applicants/reprocess-button";
 import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
@@ -28,6 +29,8 @@ import {
 import type { Prisma } from "@/generated/prisma/client";
 import { parsedProfileSchema } from "@/lib/ai/schemas";
 import { requireRole } from "@/lib/auth";
+import { displayName, isMasked } from "@/lib/blind";
+import { isBlindReview } from "@/lib/blind-server";
 import { assertManagerOwnsJob, orNotFound } from "@/lib/authz";
 import { managerApplicantSelect } from "@/lib/dto";
 import { APPLICATION_STATUS_LABELS, formatDate } from "@/lib/format";
@@ -55,6 +58,7 @@ export default async function ApplicantsPage({
   const { user } = await requireRole("MANAGER");
   const job = await orNotFound(assertManagerOwnsJob(user.id, id));
 
+  const blind = await isBlindReview();
   const raw = await searchParams;
   const filters = applicantFilterSchema.parse({
     status: raw.status || undefined,
@@ -69,7 +73,7 @@ export default async function ApplicantsPage({
       jobId: id,
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.minScore !== undefined ? { overallScore: { gte: filters.minScore } } : {}),
-      ...(filters.q
+      ...(filters.q && !blind
         ? { candidate: { fullName: { contains: filters.q, mode: "insensitive" } } }
         : {}),
     },
@@ -107,15 +111,18 @@ export default async function ApplicantsPage({
         }
       />
 
+      <JobViews jobId={id} current="list" blind={blind} />
+
       <form
         method="get"
         className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_10rem_8rem_9rem_auto]"
       >
         <Input
           name="q"
-          defaultValue={filters.q}
-          placeholder="Search name"
+          defaultValue={blind ? "" : filters.q}
+          placeholder={blind ? "Name search is off in blind review" : "Search name"}
           aria-label="Search name"
+          disabled={blind}
         />
         <Input
           name="skill"
@@ -155,6 +162,20 @@ export default async function ApplicantsPage({
         </div>
       </form>
 
+      {applicants.length > 1 && (
+        <form
+          id="compare"
+          method="get"
+          action={`/manager/jobs/${id}/compare`}
+          className="mb-3 flex flex-wrap items-center gap-3"
+        >
+          <Button type="submit" variant="outline" size="sm">
+            Compare selected
+          </Button>
+          <p className="text-muted-foreground text-sm">Tick two or three applicants.</p>
+        </form>
+      )}
+
       {applicants.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -188,14 +209,26 @@ export default async function ApplicantsPage({
                 >
                   <TableRow className="max-md:flex max-md:flex-col max-md:items-start max-md:py-3 max-md:*:py-1 max-md:*:whitespace-normal">
                     <TableCell>
+                      {applicants.length > 1 && (
+                        <input
+                          type="checkbox"
+                          name="id"
+                          value={applicant.id}
+                          form="compare"
+                          aria-label={`Compare ${displayName(blind, applicant, applicant.candidate.fullName)}`}
+                          className="accent-primary float-left mt-1.5 mr-3 size-4"
+                        />
+                      )}
                       <Link
                         href={`/manager/applications/${applicant.id}`}
                         className="font-serif text-lg font-medium hover:underline"
                       >
-                        {applicant.candidate.fullName}
+                        {displayName(blind, applicant, applicant.candidate.fullName)}
                       </Link>
                       <p className="text-muted-foreground max-w-48 truncate text-xs">
-                        {applicant.candidate.headline}
+                        {isMasked(blind, applicant.status)
+                          ? "Hidden until shortlisted"
+                          : applicant.candidate.headline}
                       </p>
                       {applicant.suspiciousContent && (
                         <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
@@ -247,7 +280,7 @@ export default async function ApplicantsPage({
                     <TableCell>
                       <RowActions
                         applicationId={applicant.id}
-                        candidateName={applicant.candidate.fullName}
+                        candidateName={displayName(blind, applicant, applicant.candidate.fullName)}
                       />
                     </TableCell>
                   </TableRow>

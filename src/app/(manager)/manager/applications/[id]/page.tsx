@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { ApplicantRail } from "@/components/applicants/applicant-rail";
+import { BlindToggle } from "@/components/applicants/blind-toggle";
 import { ReviewKeys } from "@/components/applicants/review-keys";
 import { NotesForm } from "@/components/applicants/notes-form";
 import { ProfileView } from "@/components/applicants/profile-view";
@@ -26,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { interviewQuestionSchema, parsedProfileSchema } from "@/lib/ai/schemas";
 import { requireRole } from "@/lib/auth";
+import { blindProfile, displayName, isMasked, maskedName } from "@/lib/blind";
+import { isBlindReview } from "@/lib/blind-server";
 import { assertManagerOwnsApplication, orNotFound } from "@/lib/authz";
 import { loadApplicationMessages } from "@/lib/chat-data";
 import { managerApplicationDetailSelect } from "@/lib/dto";
@@ -111,6 +114,14 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
   const ready = application.processingStatus === "READY";
 
   const position = peers.findIndex((peer) => peer.id === id);
+  const blind = await isBlindReview();
+  // Hidden details are left out here, on the server, so they never reach the browser.
+  const masked = isMasked(blind, application.status);
+  const name = displayName(blind, application, candidate.fullName);
+  const rail = peers.map((peer) => ({
+    ...peer,
+    candidate: { fullName: displayName(blind, peer, peer.candidate.fullName) },
+  }));
 
   const contactLinks = [
     { label: "LinkedIn", href: candidate.linkedinUrl },
@@ -129,13 +140,16 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
               <ArrowLeft /> All applicants
             </Link>
           </Button>
-          <ReviewKeys
-            previousId={peers[position - 1]?.id ?? null}
-            nextId={peers[position + 1]?.id ?? null}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <BlindToggle on={blind} />
+            <ReviewKeys
+              previousId={peers[position - 1]?.id ?? null}
+              nextId={peers[position + 1]?.id ?? null}
+            />
+          </div>
         </div>
         <PageHeader
-          title={candidate.fullName}
+          title={name}
           description={
             <span className="flex flex-wrap items-center gap-2">
               {job.title} · applied {formatDate(application.createdAt)}
@@ -143,11 +157,11 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
               <ProcessingBadge status={application.processingStatus} />
             </span>
           }
-          actions={<StatusControls candidateName={candidate.fullName} />}
+          actions={<StatusControls candidateName={name} />}
         />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[16rem_minmax(0,1fr)_25rem]">
-          <ApplicantRail applicants={peers} currentId={id} />
+          <ApplicantRail applicants={rail} currentId={id} />
 
           {/* The analysis comes first on small screens and sits on the right on large ones. */}
           <div className="min-w-0 space-y-6 lg:order-last">
@@ -157,8 +171,11 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
                 <AlertTitle>Suspicious content detected</AlertTitle>
                 <AlertDescription className="text-current">
                   This resume appears to contain instructions aimed at an AI or an attempt to
-                  influence scoring. Open the original file and judge for yourself. Nothing has been
-                  rejected automatically.
+                  influence scoring.{" "}
+                  {masked
+                    ? "Shortlist to open the original file."
+                    : "Open the original file and judge for yourself."}{" "}
+                  Nothing has been rejected automatically.
                 </AlertDescription>
               </Alert>
             )}
@@ -222,54 +239,70 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
               </>
             )}
 
-            <Panel title="Contact">
-              <dl className="space-y-1 text-sm break-words">
-                <dt className="sr-only">Email</dt>
-                <dd>
-                  <a href={`mailto:${candidate.email}`} className="text-primary hover:underline">
-                    {candidate.email}
-                  </a>
-                </dd>
-                {candidate.phone && (
-                  <>
-                    <dt className="sr-only">Phone</dt>
-                    <dd>{candidate.phone}</dd>
-                  </>
-                )}
-                {contactLinks.map(
-                  ({ label, href }) =>
-                    href && (
-                      <dd key={label}>
-                        <a
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline"
-                        >
-                          {label}
-                        </a>
-                      </dd>
-                    ),
-                )}
-              </dl>
-            </Panel>
-            {application.coverNote && (
-              <Panel title="Cover note">
-                <p className="text-sm break-words whitespace-pre-wrap">{application.coverNote}</p>
+            {masked ? (
+              <Panel title="Hidden for blind review" id="chat">
+                <p className="text-muted-foreground text-sm">
+                  The name, contact details, cover note, resume and messages appear once you
+                  shortlist {maskedName(id)}.
+                </p>
               </Panel>
-            )}
-            {conversationId && (
-              <Panel title="Chat" id="chat">
-                <ChatPanel
-                  conversationId={conversationId}
-                  currentUserId={user.id}
-                  side="MANAGER"
-                  initialMessages={messages}
-                  closed={application.status === "WITHDRAWN"}
-                  attendee={{ name: candidate.fullName, email: candidate.email }}
-                  managerCalLink={manager.calLink}
-                />
-              </Panel>
+            ) : (
+              <>
+                <Panel title="Contact">
+                  <dl className="space-y-1 text-sm break-words">
+                    <dt className="sr-only">Email</dt>
+                    <dd>
+                      <a
+                        href={`mailto:${candidate.email}`}
+                        className="text-primary hover:underline"
+                      >
+                        {candidate.email}
+                      </a>
+                    </dd>
+                    {candidate.phone && (
+                      <>
+                        <dt className="sr-only">Phone</dt>
+                        <dd>{candidate.phone}</dd>
+                      </>
+                    )}
+                    {contactLinks.map(
+                      ({ label, href }) =>
+                        href && (
+                          <dd key={label}>
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              {label}
+                            </a>
+                          </dd>
+                        ),
+                    )}
+                  </dl>
+                </Panel>
+                {application.coverNote && (
+                  <Panel title="Cover note">
+                    <p className="text-sm break-words whitespace-pre-wrap">
+                      {application.coverNote}
+                    </p>
+                  </Panel>
+                )}
+                {conversationId && (
+                  <Panel title="Chat" id="chat">
+                    <ChatPanel
+                      conversationId={conversationId}
+                      currentUserId={user.id}
+                      side="MANAGER"
+                      initialMessages={messages}
+                      closed={application.status === "WITHDRAWN"}
+                      attendee={{ name: candidate.fullName, email: candidate.email }}
+                      managerCalLink={manager.calLink}
+                    />
+                  </Panel>
+                )}
+              </>
             )}
             <Panel title="Private notes">
               <NotesForm applicationId={id} initialNotes={application.managerNotes ?? ""} />
@@ -277,12 +310,14 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
           </div>
 
           <div className="min-w-0 space-y-6">
-            <Panel title="Resume">
-              <ResumeViewer applicationId={id} fileName={application.resumeFileName} />
-            </Panel>
+            {!masked && (
+              <Panel title="Resume">
+                <ResumeViewer applicationId={id} fileName={application.resumeFileName} />
+              </Panel>
+            )}
             {parsed.success && (
               <Panel title="Parsed profile">
-                <ProfileView profile={parsed.data} />
+                <ProfileView profile={masked ? blindProfile(parsed.data) : parsed.data} />
               </Panel>
             )}
 
