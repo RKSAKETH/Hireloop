@@ -1,28 +1,25 @@
 import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
-import { ArrowRight, ChartColumn, Inbox, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FocusJobButton, JobScope } from "@/components/jobs/job-scope";
 import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
-import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { LocalTime } from "@/components/shared/local-time";
 import { ScoreReceipt } from "@/components/shared/score-receipt";
-import {
-  ApplicationStatusBadge,
-  ProcessingBadge,
-  ScoreBadge,
-} from "@/components/shared/status-badges";
+import { JobStatusBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { displayName } from "@/lib/blind";
 import { isBlindReview } from "@/lib/blind-server";
 import { listConversations } from "@/lib/conversations";
-import { APPLICATION_STATUS_LABELS, formatDate } from "@/lib/format";
+import { JOB_STATUS_LABELS } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { applicationScope } from "@/lib/scope";
+import { getJobScope } from "@/lib/scope-server";
 
 export const metadata: Metadata = { title: "Overview" };
 
-const RECENT_LIMIT = 8;
 const QUEUE_LIMIT = 5;
 
 function Section({
@@ -49,95 +46,100 @@ function Section({
   );
 }
 
-export default async function ManagerDashboard() {
+/** Applicants that still count: everyone except those who withdrew. */
+function activeCount(counts: Map<string, number> | undefined): number {
+  if (!counts) return 0;
+  let total = 0;
+  for (const [status, value] of counts) if (status !== "WITHDRAWN") total += value;
+  return total;
+}
+
+export default async function ManagerOverview() {
   const { user, profile } = await requireRole("MANAGER");
-  const blind = await isBlindReview();
-  const mine = { job: { managerId: user.id } };
+  const [blind, { jobs, selected }] = await Promise.all([isBlindReview(), getJobScope(user.id)]);
+  const jobId = selected?.id ?? null;
+  const mine = applicationScope(user.id, jobId);
   const waitingForReview = {
     ...mine,
     status: "SUBMITTED" as const,
     processingStatus: "READY" as const,
   };
 
-  const [openJobs, byStatus, average, queue, queueTotal, failed, recent, conversations, upcoming] =
-    await Promise.all([
-      prisma.job.count({ where: { managerId: user.id, status: "OPEN" } }),
-      prisma.application.groupBy({ by: ["status"], where: mine, _count: { _all: true } }),
-      prisma.application.aggregate({
-        where: { ...mine, status: { not: "WITHDRAWN" } },
-        _avg: { overallScore: true },
-      }),
-      prisma.application.findMany({
-        where: waitingForReview,
-        orderBy: [{ overallScore: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
-        take: QUEUE_LIMIT,
-        select: {
-          id: true,
-          status: true,
-          overallScore: true,
-          similarityScore: true,
-          skillScore: true,
-          experienceScore: true,
-          suspiciousContent: true,
-          candidate: { select: { fullName: true } },
-          job: { select: { title: true } },
-        },
-      }),
-      prisma.application.count({ where: waitingForReview }),
-      prisma.application.count({
-        where: { ...mine, processingStatus: "FAILED", status: { not: "WITHDRAWN" } },
-      }),
-      prisma.application.findMany({
-        where: mine,
-        orderBy: { createdAt: "desc" },
-        take: RECENT_LIMIT,
-        select: {
-          id: true,
-          status: true,
-          processingStatus: true,
-          overallScore: true,
-          createdAt: true,
-          candidate: { select: { fullName: true } },
-          job: { select: { title: true } },
-        },
-      }),
-      listConversations(user.id, "MANAGER", blind),
-      prisma.interviewBooking.findMany({
-        where: {
-          status: "BOOKED",
-          startsAt: { gte: new Date() },
-          application: { job: { managerId: user.id } },
-        },
-        orderBy: { startsAt: "asc" },
-        take: QUEUE_LIMIT,
-        select: {
-          startsAt: true,
-          endsAt: true,
-          application: {
-            select: {
-              id: true,
-              status: true,
-              candidate: { select: { fullName: true } },
-              job: { select: { title: true } },
-            },
+  const [byJob, average, queue, queueTotal, failed, conversations, upcoming] = await Promise.all([
+    prisma.application.groupBy({
+      by: ["jobId", "status"],
+      where: { job: { managerId: user.id } },
+      _count: { _all: true },
+    }),
+    prisma.application.aggregate({
+      where: { ...mine, status: { not: "WITHDRAWN" } },
+      _avg: { overallScore: true },
+    }),
+    prisma.application.findMany({
+      where: waitingForReview,
+      orderBy: [{ overallScore: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
+      take: QUEUE_LIMIT,
+      select: {
+        id: true,
+        status: true,
+        overallScore: true,
+        similarityScore: true,
+        skillScore: true,
+        experienceScore: true,
+        suspiciousContent: true,
+        candidate: { select: { fullName: true } },
+        job: { select: { title: true } },
+      },
+    }),
+    prisma.application.count({ where: waitingForReview }),
+    prisma.application.count({
+      where: { ...mine, processingStatus: "FAILED", status: { not: "WITHDRAWN" } },
+    }),
+    listConversations(user.id, "MANAGER", blind, jobId),
+    prisma.interviewBooking.findMany({
+      where: { status: "BOOKED", startsAt: { gte: new Date() }, application: mine },
+      orderBy: { startsAt: "asc" },
+      take: QUEUE_LIMIT,
+      select: {
+        startsAt: true,
+        endsAt: true,
+        application: {
+          select: {
+            id: true,
+            status: true,
+            candidate: { select: { fullName: true } },
+            job: { select: { title: true } },
           },
         },
-      }),
-    ]);
+      },
+    }),
+  ]);
 
-  const count = new Map(byStatus.map((row) => [row.status, row._count._all]));
-  const total = byStatus.reduce((sum, row) => sum + row._count._all, 0);
-  const active = total - (count.get("WITHDRAWN") ?? 0);
-  const largest = Math.max(1, ...byStatus.map((row) => row._count._all));
+  // Counts per job, added up for whatever is in view.
+  const perJob = new Map<string, Map<string, number>>();
+  for (const row of byJob) {
+    const counts = perJob.get(row.jobId) ?? new Map<string, number>();
+    counts.set(row.status, row._count._all);
+    perJob.set(row.jobId, counts);
+  }
+  const inView = jobId ? [perJob.get(jobId)] : [...perJob.values()];
+  const applicants = inView.reduce((total, counts) => total + activeCount(counts), 0);
+  const shortlisted = inView.reduce(
+    (total, counts) => total + (counts?.get("SHORTLISTED") ?? 0),
+    0,
+  );
   const averageScore = average._avg.overallScore;
   const unread = conversations.filter((conversation) => conversation.unread > 0);
 
   const stats = [
-    { label: "Open jobs", value: openJobs },
-    { label: "Total applicants", value: active },
-    { label: "Shortlisted", value: count.get("SHORTLISTED") ?? 0 },
+    selected
+      ? { label: "This job is", value: JOB_STATUS_LABELS[selected.status] }
+      : { label: "Open jobs", value: jobs.filter((job) => job.status === "OPEN").length },
+    { label: "Applicants", value: applicants },
+    { label: "Shortlisted", value: shortlisted },
     { label: "Average score", value: averageScore === null ? "-" : Math.round(averageScore) },
   ];
+  const company = profile.companyName ?? "your company";
 
   return (
     <>
@@ -145,22 +147,16 @@ export default async function ManagerDashboard() {
       <FreshOnReturn />
       <PageHeader
         title="Overview"
-        description={`Hiring at ${profile.companyName ?? "your company"}`}
+        description={selected ? `${selected.title} at ${company}` : `Hiring at ${company}`}
         actions={
-          <>
-            <Button asChild variant="outline">
-              <Link href="/manager/insights">
-                <ChartColumn /> Insights
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link href="/manager/jobs/new">
-                <Plus /> New job
-              </Link>
-            </Button>
-          </>
+          <Button asChild>
+            <Link href="/manager/jobs/new">
+              <Plus /> New job
+            </Link>
+          </Button>
         }
       />
+      <JobScope jobs={jobs} selectedId={jobId} />
 
       <dl className="border-foreground bg-card mb-10 grid grid-cols-2 border-y lg:grid-cols-4">
         {stats.map((stat) => (
@@ -184,7 +180,10 @@ export default async function ManagerDashboard() {
             {failed > 0 && (
               <p className="border-destructive text-destructive border border-dashed p-3 text-sm">
                 {failed} {failed === 1 ? "resume" : "resumes"} could not be analyzed.{" "}
-                <Link href="/manager/jobs" className="underline underline-offset-4">
+                <Link
+                  href={selected ? `/manager/jobs/${selected.id}` : "/manager/jobs"}
+                  className="underline underline-offset-4"
+                >
                   Open the job to retry
                 </Link>
                 .
@@ -210,10 +209,12 @@ export default async function ManagerDashboard() {
                       <span className="min-w-0 space-y-1.5">
                         <span className="block truncate font-medium">
                           {displayName(blind, application, application.candidate.fullName)}
-                          <span className="text-muted-foreground font-normal">
-                            {" "}
-                            · {application.job.title}
-                          </span>
+                          {!selected && (
+                            <span className="text-muted-foreground font-normal">
+                              {" "}
+                              · {application.job.title}
+                            </span>
+                          )}
                         </span>
                         <ScoreReceipt
                           className="h-2 max-w-sm"
@@ -235,43 +236,58 @@ export default async function ManagerDashboard() {
             )}
           </Section>
 
-          <Section id="recent" title="Recent applications">
-            {recent.length === 0 ? (
-              <EmptyState
-                icon={Inbox}
-                title="Nothing yet"
-                description="New applications show up here live, without refreshing."
-              />
-            ) : (
-              <ul aria-live="polite" className="border-foreground bg-card divide-y border-y">
-                {recent.map((application) => (
-                  <li key={application.id}>
-                    <Link
-                      href={`/manager/applications/${application.id}`}
-                      className="hover:bg-muted/60 flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
+          {!selected && jobs.length > 0 && (
+            <Section
+              id="by-job"
+              title="Your posted jobs"
+              note={
+                jobs.length > 1
+                  ? "Pick one to see only its applicants, interviews and messages"
+                  : undefined
+              }
+            >
+              <ul className="border-foreground bg-card divide-y border-y">
+                {jobs.map((job) => {
+                  const counts = perJob.get(job.id);
+                  return (
+                    <li
+                      key={job.id}
+                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4"
                     >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">
-                          {displayName(blind, application, application.candidate.fullName)}
+                      <span className="flex min-w-0 flex-1 basis-48 items-center gap-2">
+                        <Link
+                          href={`/manager/jobs/${job.id}`}
+                          className="truncate font-medium underline-offset-4 hover:underline"
+                        >
+                          {job.title}
+                        </Link>
+                        <JobStatusBadge status={job.status} />
+                      </span>
+                      <span className="text-muted-foreground flex items-center gap-4 text-sm tabular-nums">
+                        <span>
+                          <b className="text-foreground font-semibold">{activeCount(counts)}</b>{" "}
+                          applicants
                         </span>
-                        <span className="text-muted-foreground block truncate text-sm">
-                          {application.job.title} · {formatDate(application.createdAt)}
+                        <span>
+                          <b className="text-foreground font-semibold">
+                            {counts?.get("SUBMITTED") ?? 0}
+                          </b>{" "}
+                          new
+                        </span>
+                        <span>
+                          <b className="text-foreground font-semibold">
+                            {counts?.get("SHORTLISTED") ?? 0}
+                          </b>{" "}
+                          shortlisted
                         </span>
                       </span>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        {application.processingStatus === "READY" ? (
-                          <ScoreBadge score={application.overallScore} />
-                        ) : (
-                          <ProcessingBadge status={application.processingStatus} />
-                        )}
-                        <ApplicationStatusBadge status={application.status} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                      {jobs.length > 1 && <FocusJobButton jobId={job.id} title={job.title} />}
+                    </li>
+                  );
+                })}
               </ul>
-            )}
-          </Section>
+            </Section>
+          )}
         </div>
 
         <div className="min-w-0 space-y-10">
@@ -294,10 +310,12 @@ export default async function ManagerDashboard() {
                           booking.application,
                           booking.application.candidate.fullName,
                         )}
-                        <span className="text-muted-foreground font-normal">
-                          {" "}
-                          · {booking.application.job.title}
-                        </span>
+                        {!selected && (
+                          <span className="text-muted-foreground font-normal">
+                            {" "}
+                            · {booking.application.job.title}
+                          </span>
+                        )}
                       </span>
                       <span className="text-muted-foreground block text-sm">
                         <LocalTime
@@ -312,7 +330,11 @@ export default async function ManagerDashboard() {
             )}
           </Section>
 
-          <Section id="unread" title="Unread messages">
+          <Section
+            id="unread"
+            title="Unread messages"
+            note={unread.length > QUEUE_LIMIT ? `${unread.length} conversations` : undefined}
+          >
             {unread.length === 0 ? (
               <p className="text-muted-foreground border-t pt-3 text-sm">You are up to date.</p>
             ) : (
@@ -327,33 +349,15 @@ export default async function ManagerDashboard() {
                         {conversation.title} ({conversation.unread})
                       </span>
                       <span className="text-muted-foreground block truncate text-sm">
-                        {conversation.preview}
+                        {selected
+                          ? conversation.preview
+                          : `${conversation.subtitle}: ${conversation.preview}`}
                       </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-          </Section>
-
-          <Section id="pipeline" title="Pipeline">
-            <ul className="border-foreground space-y-3 border-t pt-4">
-              {Object.entries(APPLICATION_STATUS_LABELS).map(([status, label]) => {
-                const value = count.get(status as keyof typeof APPLICATION_STATUS_LABELS) ?? 0;
-                return (
-                  <li key={status} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-2">
-                    <span className="text-sm">{label}</span>
-                    <span className="bg-muted h-3 overflow-hidden" aria-hidden>
-                      <span
-                        className="bg-foreground block h-full"
-                        style={{ width: `${(value / largest) * 100}%` }}
-                      />
-                    </span>
-                    <span className="text-right font-mono text-sm tabular-nums">{value}</span>
-                  </li>
-                );
-              })}
-            </ul>
           </Section>
         </div>
       </div>

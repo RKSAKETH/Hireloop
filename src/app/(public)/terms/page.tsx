@@ -25,9 +25,9 @@ export default function TermsPage() {
       title: "The service",
       content: (
         <p>
-          HireLoop lets recruiters post jobs, review applications and message candidates, and
-          lets candidates apply with a PDF resume. It is not a recruiter or employment agency, is
-          not a party to any hiring arrangement and does not promise a job or a suitable candidate.
+          HireLoop lets recruiters post jobs, review applications and message candidates, and lets
+          candidates apply with a PDF resume. It is not a recruiter or employment agency, is not a
+          party to any hiring arrangement and does not promise a job or a suitable candidate.
           Features may change, and the service may be interrupted or discontinued.
         </p>
       ),
@@ -38,8 +38,8 @@ export default function TermsPage() {
       content: (
         <p>
           Give accurate information and keep your sign-in account secure. You are responsible for
-          activity under your account. Your role, candidate or recruiter, is chosen at setup
-          and cannot be changed afterwards.
+          activity under your account. Your role, candidate or recruiter, is chosen at setup and
+          cannot be changed afterwards.
         </p>
       ),
     },
@@ -50,8 +50,8 @@ export default function TermsPage() {
         <ul>
           <li>Upload only your own resume, and keep it truthful.</li>
           <li>
-            Applying shares your resume and details with the recruiter and with the AI
-            providers described in the Privacy Policy.
+            Applying shares your resume and details with the recruiter and with the AI providers
+            described in the Privacy Policy.
           </li>
           <li>
             HireLoop does not verify job posts or employers. Never pay to apply, and be careful
@@ -139,8 +139,8 @@ export default function TermsPage() {
       content: (
         <p>
           You may stop using HireLoop at any time. Candidates can delete their account from the
-          Profile page; recruiters can ask us by email. We may limit, suspend or remove
-          accounts or content that break these terms or put the service or other people at risk.
+          Profile page; recruiters can ask us by email. We may limit, suspend or remove accounts or
+          content that break these terms or put the service or other people at risk.
         </p>
       ),
     },

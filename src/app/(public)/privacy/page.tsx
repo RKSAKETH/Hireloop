@@ -121,9 +121,9 @@ export default function PrivacyPage() {
       content: (
         <>
           <p>
-            The recruiter for a job you apply to can see your profile, resume, cover note,
-            messages and the AI results for your application. Candidates cannot see scores, AI
-            analysis, interview questions or manager notes through the app.
+            The recruiter for a job you apply to can see your profile, resume, cover note, messages
+            and the AI results for your application. Candidates cannot see scores, AI analysis,
+            interview questions or manager notes through the app.
           </p>
           <p>We use these services to run HireLoop:</p>
           <ul>
@@ -186,8 +186,8 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            Emails already delivered, provider backups, logs and copies a recruiter has
-            downloaded are not removed immediately or may be outside our control.
+            Emails already delivered, provider backups, logs and copies a recruiter has downloaded
+            are not removed immediately or may be outside our control.
           </p>
         </>
       ),

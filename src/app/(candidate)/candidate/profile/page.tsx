@@ -13,10 +13,7 @@ export default async function CandidateProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader
-        title="Your profile"
-        description="Recruiters see this with your applications."
-      />
+      <PageHeader title="Your profile" description="Recruiters see this with your applications." />
       <Card>
         <CardContent>
           <ProfileForm

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
+import { JobScope } from "@/components/jobs/job-scope";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { ApplicationStatus } from "@/generated/prisma/enums";
 import { requireRole } from "@/lib/auth";
 import { formatPercent } from "@/lib/format";
 import { buildInsights, describeHours, type StatusEvent } from "@/lib/insights";
 import { prisma } from "@/lib/prisma";
+import { applicationScope } from "@/lib/scope";
+import { getJobScope } from "@/lib/scope-server";
 
 export const metadata: Metadata = { title: "Insights" };
 
@@ -42,10 +44,12 @@ function Section({
 
 export default async function InsightsPage() {
   const { user } = await requireRole("MANAGER");
+  const { jobs, selected } = await getJobScope(user.id);
+  const jobId = selected?.id ?? null;
 
-  const [applications, jobs, rows] = await Promise.all([
+  const [applications, rows] = await Promise.all([
     prisma.application.findMany({
-      where: { job: { managerId: user.id } },
+      where: applicationScope(user.id, jobId),
       select: {
         id: true,
         jobId: true,
@@ -56,9 +60,11 @@ export default async function InsightsPage() {
         missingSkills: true,
       },
     }),
-    prisma.job.findMany({ where: { managerId: user.id }, select: { id: true, title: true } }),
     prisma.message.findMany({
-      where: { type: "SYSTEM", conversation: { managerId: user.id } },
+      where: {
+        type: "SYSTEM",
+        conversation: { managerId: user.id, ...(jobId ? { application: { jobId } } : {}) },
+      },
       orderBy: { createdAt: "desc" },
       take: EVENT_LIMIT,
       select: { createdAt: true, meta: true, conversation: { select: { applicationId: true } } },
@@ -109,13 +115,13 @@ export default async function InsightsPage() {
     <>
       <PageHeader
         title="Insights"
-        description="How your hiring is going, from the applications and status changes you already have."
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/manager">Back to the dashboard</Link>
-          </Button>
+        description={
+          selected
+            ? `${selected.title}: how it is going, from its applications and status changes.`
+            : "How your hiring is going, from the applications and status changes you already have."
         }
       />
+      <JobScope jobs={jobs} selectedId={jobId} />
 
       {insights.total === 0 ? (
         <p className="border-foreground bg-card border-y p-6 text-sm">
@@ -263,50 +269,52 @@ export default async function InsightsPage() {
             </Section>
           </div>
 
-          <Section id="jobs" title="By job">
-            <div className="border-foreground bg-card overflow-x-auto border-y">
-              <table className="w-full min-w-[34rem] text-sm">
-                <caption className="sr-only">Hiring figures for each job</caption>
-                <thead>
-                  <tr className="border-b text-left">
-                    <th scope="col" className="p-3 font-medium">
-                      Job
-                    </th>
-                    <th scope="col" className="p-3 font-medium">
-                      Applicants
-                    </th>
-                    <th scope="col" className="p-3 font-medium">
-                      To review
-                    </th>
-                    <th scope="col" className="p-3 font-medium">
-                      Shortlisted
-                    </th>
-                    <th scope="col" className="p-3 font-medium">
-                      Median first decision
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {insights.jobs.map((job) => (
-                    <tr key={job.jobId}>
-                      <th scope="row" className="p-3 text-left font-serif text-lg font-medium">
-                        <Link
-                          href={`/manager/jobs/${job.jobId}/applicants`}
-                          className="hover:underline"
-                        >
-                          {titles.get(job.jobId) ?? "Job"}
-                        </Link>
+          {!selected && (
+            <Section id="jobs" title="By job">
+              <div className="border-foreground bg-card overflow-x-auto border-y">
+                <table className="w-full min-w-[34rem] text-sm">
+                  <caption className="sr-only">Hiring figures for each job</caption>
+                  <thead>
+                    <tr className="border-b text-left">
+                      <th scope="col" className="p-3 font-medium">
+                        Job
                       </th>
-                      <td className="p-3 font-mono tabular-nums">{job.applicants}</td>
-                      <td className="p-3 font-mono tabular-nums">{job.awaitingReview}</td>
-                      <td className="p-3 font-mono tabular-nums">{job.shortlisted}</td>
-                      <td className="p-3">{describeHours(job.medianHoursToDecision)}</td>
+                      <th scope="col" className="p-3 font-medium">
+                        Applicants
+                      </th>
+                      <th scope="col" className="p-3 font-medium">
+                        To review
+                      </th>
+                      <th scope="col" className="p-3 font-medium">
+                        Shortlisted
+                      </th>
+                      <th scope="col" className="p-3 font-medium">
+                        Median first decision
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Section>
+                  </thead>
+                  <tbody className="divide-y">
+                    {insights.jobs.map((job) => (
+                      <tr key={job.jobId}>
+                        <th scope="row" className="p-3 text-left font-serif text-lg font-medium">
+                          <Link
+                            href={`/manager/jobs/${job.jobId}/applicants`}
+                            className="hover:underline"
+                          >
+                            {titles.get(job.jobId) ?? "Job"}
+                          </Link>
+                        </th>
+                        <td className="p-3 font-mono tabular-nums">{job.applicants}</td>
+                        <td className="p-3 font-mono tabular-nums">{job.awaitingReview}</td>
+                        <td className="p-3 font-mono tabular-nums">{job.shortlisted}</td>
+                        <td className="p-3">{describeHours(job.medianHoursToDecision)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Section>
+          )}
 
           <p className="text-muted-foreground text-xs">
             With only a few applications these figures say little. Times run from the moment someone

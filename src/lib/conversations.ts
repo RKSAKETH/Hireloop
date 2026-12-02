@@ -46,10 +46,15 @@ export async function listConversations(
   userId: string,
   side: Side,
   blind = false,
+  /** Only conversations about this job (a recruiter looking at one posting). */
+  jobId: string | null = null,
 ): Promise<ConversationSummary[]> {
   const [conversations, unread] = await Promise.all([
     prisma.conversation.findMany({
-      where: side === "MANAGER" ? { managerId: userId } : { candidateId: userId },
+      where: {
+        ...(side === "MANAGER" ? { managerId: userId } : { candidateId: userId }),
+        ...(jobId ? { application: { jobId } } : {}),
+      },
       orderBy: { lastMessageAt: { sort: "desc", nulls: "last" } },
       select: {
         id: true,
