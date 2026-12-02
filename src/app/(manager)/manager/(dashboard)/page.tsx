@@ -1,5 +1,5 @@
 import { FreshOnReturn } from "@/components/realtime/fresh-on-return";
-import { ArrowRight, Inbox, Plus } from "lucide-react";
+import { ArrowRight, ChartColumn, Inbox, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
@@ -125,11 +125,18 @@ export default async function ManagerDashboard() {
         title="Dashboard"
         description={`Hiring at ${profile.companyName ?? "your company"}`}
         actions={
-          <Button asChild>
-            <Link href="/manager/jobs/new">
-              <Plus /> New job
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/manager/insights">
+                <ChartColumn /> Insights
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/manager/jobs/new">
+                <Plus /> New job
+              </Link>
+            </Button>
+          </>
         }
       />
 
