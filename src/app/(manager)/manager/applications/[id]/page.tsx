@@ -92,7 +92,12 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
       // Rows without a model are generations still in flight.
       where: { applicationId: id, model: { not: null } },
       orderBy: { createdAt: "desc" },
-      select: { questions: true, createdAt: true },
+      select: {
+        id: true,
+        questions: true,
+        createdAt: true,
+        scores: { select: { questionIndex: true, rating: true, note: true } },
+      },
     }),
     loadApplicationMessages(id),
     // Ownership of this application was checked above, so these share its owner.
@@ -334,6 +339,13 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
               <Panel title="Interview questions">
                 <QuestionsPanel
                   applicationId={id}
+                  questionSetId={questionSet?.id ?? null}
+                  scores={Object.fromEntries(
+                    (questionSet?.scores ?? []).map((score) => [
+                      score.questionIndex,
+                      { rating: score.rating, note: score.note ?? "" },
+                    ]),
+                  )}
                   questions={questions.success ? questions.data : []}
                   generatedAt={questionSet?.createdAt.toISOString() ?? null}
                   ready={ready && parsed.success}

@@ -25,6 +25,9 @@ export const CANDIDATE_FORBIDDEN_FIELDS = [
   "embedding",
   "questionSets",
   "questions",
+  "interviewScores",
+  "scores",
+  "rating",
 ] as const;
 
 export const candidateApplicationSelect = {

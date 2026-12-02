@@ -76,7 +76,11 @@ export async function getResumeUrl(applicationId: string): Promise<ActionResult<
   });
 }
 
-export type GeneratedQuestions = { questions: InterviewQuestion[]; generatedAt: string };
+export type GeneratedQuestions = {
+  questionSetId: string;
+  questions: InterviewQuestion[];
+  generatedAt: string;
+};
 
 export async function generateQuestions(
   applicationId: string,
@@ -145,7 +149,11 @@ export async function generateQuestions(
     // Returned as well, so the page can show them together with the confirmation.
     return {
       ok: true,
-      data: { questions, generatedAt: reserved.createdAt.toISOString() },
+      data: {
+        questionSetId: reserved.id,
+        questions,
+        generatedAt: reserved.createdAt.toISOString(),
+      },
       message: "Interview questions ready",
     };
   });

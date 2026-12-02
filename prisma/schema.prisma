@@ -93,6 +93,7 @@ model Profile {
   jobs         Job[]
   applications Application[]
   messages     Message[]
+  interviewScores InterviewScore[]
 
   @@map("profiles")
 }
@@ -166,9 +167,29 @@ model InterviewQuestionSet {
   questions     Json // validated against a zod schema
   model         String? // null while a generation is still in flight
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  scores        InterviewScore[]
 
   @@index([applicationId, createdAt])
   @@map("interview_question_sets")
+}
+
+/// A manager's rating of the answer to one generated question (1 weak to 4 strong).
+/// Question sets never change once written, so the position is a stable reference.
+model InterviewScore {
+  id            String               @id @default(uuid()) @db.Uuid
+  questionSetId String               @map("question_set_id") @db.Uuid
+  questionSet   InterviewQuestionSet @relation(fields: [questionSetId], references: [id], onDelete: Cascade)
+  questionIndex Int                  @map("question_index")
+  rating        Int                  @db.SmallInt
+  note          String?
+  authorId      String               @map("author_id") @db.Uuid
+  author        Profile              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([questionSetId, questionIndex])
+  @@index([authorId])
+  @@map("interview_scores")
 }
 
 model Conversation {
