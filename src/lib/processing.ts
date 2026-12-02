@@ -9,6 +9,7 @@ import { errorStatus } from "@/lib/ai/retry";
 import { ensureJobEmbedding } from "@/lib/job-scoring";
 import { MAX_PROCESSING_ATTEMPTS, STALE_PROCESSING_MS } from "@/lib/limits";
 import { logError } from "@/lib/log";
+import { PROCESSING_MESSAGES } from "@/lib/processing-messages";
 import { notifyNewApplicant } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { rankCandidate } from "@/lib/ranking";
@@ -30,15 +31,15 @@ class ProcessingFailure extends Error {
 function failureMessage(error: unknown): string {
   if (error instanceof ProcessingFailure) return error.message;
   if (error instanceof UnreadableResumeError) {
-    return "We could not read any text in this PDF.";
+    return PROCESSING_MESSAGES.unreadable;
   }
-  if (error instanceof AiTimeoutError) return "Processing took too long. Try again.";
+  if (error instanceof AiTimeoutError) return PROCESSING_MESSAGES.tookTooLong;
   const status = errorStatus(error);
-  if (status === 429) return "The AI service is rate limited. Try again in a few minutes.";
+  if (status === 429) return PROCESSING_MESSAGES.rateLimited;
   if (status !== undefined && status >= 500) {
-    return "The AI service is temporarily unavailable. Try again later.";
+    return PROCESSING_MESSAGES.unavailable;
   }
-  return "Processing failed. Try again.";
+  return PROCESSING_MESSAGES.generic;
 }
 
 /**
@@ -99,12 +100,12 @@ export async function runProcessing(applicationId: string, attempt: number): Pro
     const bytes = await downloadResume(application.resumePath);
     const { profile, suspicious } = await extractProfile(bytes, deadline);
     if (!profile.isLikelyResume) {
-      throw new ProcessingFailure("This file does not look like a resume.");
+      throw new ProcessingFailure(PROCESSING_MESSAGES.notAResume);
     }
 
     const embeddingText = buildResumeEmbeddingText(profile);
     if (!embeddingText) {
-      throw new ProcessingFailure("No skills or experience could be found in this resume.");
+      throw new ProcessingFailure(PROCESSING_MESSAGES.nothingFound);
     }
     const vector = await embedText(embeddingText, "RETRIEVAL_DOCUMENT", deadline);
     await setApplicationEmbedding(applicationId, vector);

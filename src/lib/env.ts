@@ -26,6 +26,8 @@ const baseServerSchema = publicSchema.extend({
   GMAIL_APP_PASSWORD: required(),
   EMAIL_FROM_NAME: z.string().default("HireLoop"),
   ADMIN_TEST_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
+  // Lets Vercel's schedule call /api/cron/retry. Without it that route stays locked.
+  CRON_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
 });
 
 export const serverSchema = baseServerSchema.superRefine((env, context) => {

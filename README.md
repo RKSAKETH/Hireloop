@@ -333,6 +333,15 @@ curl -X POST http://localhost:3000/api/dev/test-email -H "Authorization: Bearer 
 9. Check `/api/health`, call `/api/dev/test-email`, then **delete `ADMIN_TEST_SECRET`** and redeploy.
    Without it the route returns 404.
 
+### Automatic retries
+
+A Vercel schedule (`vercel.json`) calls `/api/cron/retry` every 15 minutes, which retries one failed
+or cut-off analysis per call. It skips failures the file caused (not a resume, no readable text),
+waits longer after each attempt and stops after 4 automatic attempts, leaving the rest for the
+**Reprocess** button. Add a `CRON_SECRET` environment variable (16 or more random characters) in
+Vercel, then redeploy; without it the route stays locked and nothing is retried. Generate one with
+`node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
+
 ### Deployment checklist
 
 - [ ] All variables set; no secret has a `NEXT_PUBLIC_` prefix
@@ -343,6 +352,7 @@ curl -X POST http://localhost:3000/api/dev/test-email -H "Authorization: Bearer 
 - [ ] Google OAuth app published
 - [ ] `resumes` bucket exists and is private
 - [ ] `ADMIN_TEST_SECRET` removed
+- [ ] `CRON_SECRET` set, so failed analyses are retried
 
 > Free Supabase projects pause after a period of inactivity. Open the project before a demo.
 
@@ -370,16 +380,16 @@ Use two accounts, plus a second manager for the isolation check.
 
 ## Troubleshooting
 
-| Symptom                                  | Check                                                                   |
-| ---------------------------------------- | ----------------------------------------------------------------------- |
-| "Invalid environment variables" at start | The message names each missing or invalid variable                      |
-| `/api/health` reports unreachable        | `DATABASE_URL`, password encoding, and whether the project is paused    |
-| `db:deploy` hangs or cannot connect      | Use the session pooler string for `DIRECT_URL`                          |
-| Certificate errors from the database     | Remove `sslmode=require` from the URL; the app enables TLS itself       |
-| Google sign-in returns to an error       | Redirect URI in Google and redirect URLs in Supabase                    |
-| Applications stay "Failed"               | Gemini key, model name and quota; then press **Reprocess**              |
-| No live updates                          | `npm run db:rls` was run; Realtime public access is allowed in Supabase |
-| No email                                 | App Password (not the account password) and `/api/dev/test-email`       |
+| Symptom                                  | Check                                                                                                                   |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| "Invalid environment variables" at start | The message names each missing or invalid variable                                                                      |
+| `/api/health` reports unreachable        | `DATABASE_URL`, password encoding, and whether the project is paused                                                    |
+| `db:deploy` hangs or cannot connect      | Use the session pooler string for `DIRECT_URL`                                                                          |
+| Certificate errors from the database     | Remove `sslmode=require` from the URL; the app enables TLS itself                                                       |
+| Google sign-in returns to an error       | Redirect URI in Google and redirect URLs in Supabase                                                                    |
+| Applications stay "Failed"               | Gemini key, model name and quota; then press **Reprocess**. Service failures are also retried automatically (see below) |
+| No live updates                          | `npm run db:rls` was run; Realtime public access is allowed in Supabase                                                 |
+| No email                                 | App Password (not the account password) and `/api/dev/test-email`                                                       |
 
 To verify the database certificate instead of only encrypting, download the CA certificate from
 Supabase and add `?sslmode=verify-full&sslrootcert=<path>` to the connection string.
