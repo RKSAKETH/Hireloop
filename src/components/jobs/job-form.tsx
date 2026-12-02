@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { createJob, updateJob } from "@/actions/jobs";
-import { SkillInput } from "@/components/jobs/skill-input";
+import { JobAssistant } from "@/components/jobs/job-assistant";
+import { SkillInput, type SkillInputHandle } from "@/components/jobs/skill-input";
 import { Field } from "@/components/shared/field";
 import { NativeSelect } from "@/components/shared/native-select";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -11,6 +12,8 @@ import { useServerAction } from "@/components/shared/use-server-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EMPLOYMENT_TYPE_LABELS, WORK_MODE_LABELS } from "@/lib/format";
+import { reviewJob } from "@/lib/job-assistant";
+import { parseSkillInput } from "@/lib/skills";
 
 export type JobFormValues = {
   title: string;
@@ -38,6 +41,28 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
   const router = useRouter();
   const { pending, fieldErrors, run } = useServerAction();
   const [intent, setIntent] = useState<"draft" | "publish">("draft");
+  // The fields stay uncontrolled; these copies only feed the suggestions below them.
+  const [title, setTitle] = useState(values.title);
+  const [description, setDescription] = useState(values.description);
+  const [years, setYears] = useState(String(values.minExperienceYears));
+  const [required, setRequired] = useState(() => parseSkillInput(values.requiredSkills));
+  const [nice, setNice] = useState(() => parseSkillInput(values.niceToHaveSkills));
+  const requiredInput = useRef<SkillInputHandle>(null);
+  const niceInput = useRef<SkillInputHandle>(null);
+
+  // Typing stays smooth: the checks run a moment behind the keys.
+  const draft = useDeferredValue({ title, description, required, nice, years });
+  const review = useMemo(
+    () =>
+      reviewJob({
+        title: draft.title,
+        description: draft.description,
+        requiredSkills: draft.required,
+        niceToHaveSkills: draft.nice,
+        minExperienceYears: Number(draft.years) || 0,
+      }),
+    [draft],
+  );
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,6 +92,7 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
           id="title"
           name="title"
           defaultValue={values.title}
+          onChange={(event) => setTitle(event.target.value)}
           maxLength={120}
           required
           aria-invalid={invalid("title")}
@@ -82,6 +108,7 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
           id="description"
           name="description"
           defaultValue={values.description}
+          onChange={(event) => setDescription(event.target.value)}
           rows={10}
           maxLength={8000}
           required
@@ -124,7 +151,8 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
           type="number"
           min={0}
           max={40}
-          defaultValue={values.minExperienceYears}
+          value={years}
+          onChange={(event) => setYears(event.target.value)}
           required
         />
       </Field>
@@ -136,6 +164,8 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
         className="sm:col-span-2"
       >
         <SkillInput
+          ref={requiredInput}
+          onChange={setRequired}
           id="requiredSkills"
           name="requiredSkills"
           defaultValue={values.requiredSkills}
@@ -153,6 +183,8 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
         className="sm:col-span-2"
       >
         <SkillInput
+          ref={niceInput}
+          onChange={setNice}
           id="niceToHaveSkills"
           name="niceToHaveSkills"
           defaultValue={values.niceToHaveSkills}
@@ -160,6 +192,13 @@ export function JobForm({ jobId, values = EMPTY }: { jobId?: string; values?: Jo
           invalid={invalid("niceToHaveSkills")}
         />
       </Field>
+
+      <JobAssistant
+        review={review}
+        onAddRequired={(skill) => requiredInput.current?.add(skill)}
+        onAddNice={(skill) => niceInput.current?.add(skill)}
+        onSetYears={(value) => setYears(String(value))}
+      />
 
       <div className="flex flex-wrap gap-2 sm:col-span-2">
         {jobId ? (

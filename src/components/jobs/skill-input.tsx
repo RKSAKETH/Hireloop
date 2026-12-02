@@ -1,7 +1,7 @@
 "use client";
 
 import { TriangleAlert, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,7 +16,12 @@ import {
  * Skills as removable chips, so the manager sees exactly what will be matched. A hidden
  * field carries the list, including anything still being typed, to the form.
  */
+/** Lets the form add skills on the manager's behalf, for example from a suggestion. */
+export type SkillInputHandle = { add: (skill: string) => void };
+
 export function SkillInput({
+  ref,
+  onChange,
   id,
   name,
   defaultValue,
@@ -24,6 +29,9 @@ export function SkillInput({
   invalid,
   emptyNote,
 }: {
+  ref?: Ref<SkillInputHandle>;
+  /** Called with the skills as they stand, so the form can check them against the text. */
+  onChange?: (skills: string[]) => void;
   id: string;
   name: string;
   defaultValue: string;
@@ -35,6 +43,9 @@ export function SkillInput({
   const [skills, setSkills] = useState(() => parseSkillInput(defaultValue));
   const [draft, setDraft] = useState("");
   const [ignored, setIgnored] = useState<string | null>(null);
+
+  useEffect(() => onChange?.(skills), [skills, onChange]);
+  useImperativeHandle(ref, () => ({ add: (skill: string) => add(skill) }));
 
   function add(text: string) {
     if (!text.trim()) return;
