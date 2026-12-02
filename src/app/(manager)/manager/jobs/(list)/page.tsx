@@ -10,7 +10,7 @@ import { requireRole } from "@/lib/auth";
 import { formatDate, WORK_MODE_LABELS } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = { title: "Jobs" };
+export const metadata: Metadata = { title: "Posted Jobs" };
 
 export default async function ManagerJobsPage() {
   const { user } = await requireRole("MANAGER");
@@ -42,7 +42,7 @@ export default async function ManagerJobsPage() {
     <>
       <FreshOnReturn />
       <PageHeader
-        title="Jobs"
+        title="Posted Jobs"
         description="Create, publish and close your roles."
         actions={newJob}
       />

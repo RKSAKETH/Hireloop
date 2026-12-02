@@ -15,7 +15,7 @@ export default async function CandidateProfilePage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Your profile"
-        description="Hiring managers see this with your applications."
+        description="Recruiters see this with your applications."
       />
       <Card>
         <CardContent>

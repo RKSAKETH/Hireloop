@@ -4,7 +4,7 @@ import { ContactLink, LegalPage, type LegalSection } from "@/components/layout/l
 
 export const metadata: Metadata = {
   title: "Terms and Conditions",
-  description: "The rules for using HireLoop as a candidate or a hiring manager.",
+  description: "The rules for using HireLoop as a candidate or a recruiter.",
 };
 
 export default function TermsPage() {
@@ -25,7 +25,7 @@ export default function TermsPage() {
       title: "The service",
       content: (
         <p>
-          HireLoop lets hiring managers post jobs, review applications and message candidates, and
+          HireLoop lets recruiters post jobs, review applications and message candidates, and
           lets candidates apply with a PDF resume. It is not a recruiter or employment agency, is
           not a party to any hiring arrangement and does not promise a job or a suitable candidate.
           Features may change, and the service may be interrupted or discontinued.
@@ -38,7 +38,7 @@ export default function TermsPage() {
       content: (
         <p>
           Give accurate information and keep your sign-in account secure. You are responsible for
-          activity under your account. Your role, candidate or hiring manager, is chosen at setup
+          activity under your account. Your role, candidate or recruiter, is chosen at setup
           and cannot be changed afterwards.
         </p>
       ),
@@ -50,7 +50,7 @@ export default function TermsPage() {
         <ul>
           <li>Upload only your own resume, and keep it truthful.</li>
           <li>
-            Applying shares your resume and details with the hiring manager and with the AI
+            Applying shares your resume and details with the recruiter and with the AI
             providers described in the Privacy Policy.
           </li>
           <li>
@@ -62,7 +62,7 @@ export default function TermsPage() {
     },
     {
       id: "managers",
-      title: "Hiring managers",
+      title: "Recruiters",
       content: (
         <ul>
           <li>Post only genuine, lawful and non-discriminatory jobs.</li>
@@ -139,7 +139,7 @@ export default function TermsPage() {
       content: (
         <p>
           You may stop using HireLoop at any time. Candidates can delete their account from the
-          Profile page; hiring managers can ask us by email. We may limit, suspend or remove
+          Profile page; recruiters can ask us by email. We may limit, suspend or remove
           accounts or content that break these terms or put the service or other people at risk.
         </p>
       ),

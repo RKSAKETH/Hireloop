@@ -31,7 +31,7 @@ export default async function CandidateApplicationsPage() {
 
   const browse = (
     <Button asChild>
-      <Link href="/jobs">Browse jobs</Link>
+      <Link href="/jobs">Find jobs</Link>
     </Button>
   );
 

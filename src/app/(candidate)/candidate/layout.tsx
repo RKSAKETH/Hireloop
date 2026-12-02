@@ -1,7 +1,11 @@
-import { FileText, MessagesSquare, Search, UserRound } from "lucide-react";
+import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireRole, requireUser } from "@/lib/auth";
 import { unreadTotal } from "@/lib/conversations";
+
+export const metadata: Metadata = {
+  title: { template: "%s · Candidate · HireLoop", default: "Candidate" },
+};
 
 export default async function CandidateLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -9,31 +13,13 @@ export default async function CandidateLayout({ children }: { children: React.Re
 
   return (
     <AppShell
-      home="/candidate/applications"
-      user={{ name: profile.fullName, avatarUrl: profile.avatarUrl }}
+      who={{
+        role: "CANDIDATE",
+        name: profile.fullName,
+        avatarUrl: profile.avatarUrl,
+        company: null,
+      }}
       unread={unread}
-      items={[
-        {
-          href: "/candidate/applications",
-          label: "My applications",
-          shortLabel: "Applications",
-          icon: <FileText />,
-        },
-        {
-          href: "/candidate/messages",
-          label: "Messages",
-          shortLabel: "Messages",
-          icon: <MessagesSquare />,
-          showUnread: true,
-        },
-        {
-          href: "/candidate/profile",
-          label: "Profile",
-          shortLabel: "Profile",
-          icon: <UserRound />,
-        },
-        { href: "/jobs", label: "Find jobs", shortLabel: "Jobs", icon: <Search />, exact: true },
-      ]}
     >
       {children}
     </AppShell>

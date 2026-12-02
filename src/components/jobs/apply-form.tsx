@@ -77,7 +77,7 @@ export function ApplyForm({ jobId }: { jobId: string }) {
         <CheckCircle2 className="text-primary size-10" aria-hidden />
         <p className="font-semibold">Your application was sent</p>
         <p className="text-muted-foreground text-sm">
-          You can follow its status and read messages from the hiring manager.
+          You can follow its status and read messages from the recruiter.
         </p>
         <Button asChild>
           <Link href={`/candidate/applications/${applicationId}`}>View application</Link>

@@ -40,7 +40,7 @@ async function ApplySection({ jobId, slug }: { jobId: string; slug: string }) {
   if (viewer.profile.role === "MANAGER") {
     return (
       <p className="text-muted-foreground text-sm">
-        You are signed in as a hiring manager. Only candidate accounts can apply.
+        You are signed in as a recruiter. Only candidate accounts can apply.
       </p>
     );
   }

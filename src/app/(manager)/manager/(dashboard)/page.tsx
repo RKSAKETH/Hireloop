@@ -20,7 +20,7 @@ import { listConversations } from "@/lib/conversations";
 import { APPLICATION_STATUS_LABELS, formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Overview" };
 
 const RECENT_LIMIT = 8;
 const QUEUE_LIMIT = 5;
@@ -144,7 +144,7 @@ export default async function ManagerDashboard() {
       <RealtimeRefresh table="applications" />
       <FreshOnReturn />
       <PageHeader
-        title="Dashboard"
+        title="Overview"
         description={`Hiring at ${profile.companyName ?? "your company"}`}
         actions={
           <>

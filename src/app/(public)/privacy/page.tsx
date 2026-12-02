@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Hiring content:</strong> job posts, messages, interview invitations, private
-            manager notes and searches made by hiring managers.
+            manager notes and searches made by recruiters.
           </li>
           <li>
             <strong>AI results:</strong> information read from a resume (such as skills and
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
       content: (
         <ul>
           <li>To create and secure accounts.</li>
-          <li>To publish jobs and deliver applications to the hiring manager who posted them.</li>
+          <li>To publish jobs and deliver applications to the recruiter who posted them.</li>
           <li>To read resumes and help managers compare applicants with a job.</li>
           <li>To provide messaging, interview invitations and email notifications.</li>
           <li>To prevent abuse, apply usage limits and fix problems.</li>
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
       content: (
         <>
           <p>
-            The hiring manager for a job you apply to can see your profile, resume, cover note,
+            The recruiter for a job you apply to can see your profile, resume, cover note,
             messages and the AI results for your application. Candidates cannot see scores, AI
             analysis, interview questions or manager notes through the app.
           </p>
@@ -182,11 +182,11 @@ export default function PrivacyPage() {
               <strong>Withdrawing</strong> an application changes its status but does not delete it.
             </li>
             <li>
-              <strong>Hiring managers</strong> can ask us to delete their account and data by email.
+              <strong>Recruiters</strong> can ask us to delete their account and data by email.
             </li>
           </ul>
           <p>
-            Emails already delivered, provider backups, logs and copies a hiring manager has
+            Emails already delivered, provider backups, logs and copies a recruiter has
             downloaded are not removed immediately or may be outside our control.
           </p>
         </>

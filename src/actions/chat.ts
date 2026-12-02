@@ -50,7 +50,7 @@ export async function sendMessage(input: unknown): Promise<ActionResult<ChatMess
           select: { id: true },
         });
         if (!opened) {
-          throw new AppError("You can reply once the hiring manager has messaged you.", 403);
+          throw new AppError("You can reply once the recruiter has messaged you.", 403);
         }
       }
       await assertMessageRate(tx, user.id);

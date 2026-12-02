@@ -12,12 +12,12 @@ const ROLES = [
   {
     value: "CANDIDATE",
     title: "Candidate",
-    description: "Browse jobs, apply with your resume and chat with hiring managers.",
+    description: "Find jobs, apply with your resume and chat with recruiters.",
     icon: UserRound,
   },
   {
     value: "MANAGER",
-    title: "Hiring Manager",
+    title: "Recruiter",
     description: "Post jobs, review ranked applicants and invite them to interview.",
     icon: Briefcase,
   },

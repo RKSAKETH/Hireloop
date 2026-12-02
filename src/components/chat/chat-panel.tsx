@@ -178,7 +178,7 @@ export function ChatPanel({
           <p className="text-muted-foreground m-auto text-center text-sm">
             {side === "MANAGER"
               ? "No messages yet. Say hello to start the conversation."
-              : "No messages yet. The hiring manager will start the conversation."}
+              : "No messages yet. The recruiter will start the conversation."}
           </p>
         )}
         {messages.map((message) => {
@@ -277,7 +277,7 @@ export function ChatPanel({
         <p className="text-muted-foreground text-sm">
           {closed
             ? "This application was withdrawn, so the conversation is closed."
-            : "You can reply once the hiring manager has sent the first message."}
+            : "You can reply once the recruiter has sent the first message."}
         </p>
       )}
     </div>
