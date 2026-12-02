@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LoginForm } from "@/components/auth/login-form";
+import { AuthShell, OrDivider } from "@/components/auth/auth-shell";
+import { GoogleButton } from "@/components/auth/google-button";
+import { SignInForm } from "@/components/auth/sign-in-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getViewer } from "@/lib/auth";
 import { publicEnv } from "@/lib/env";
 import { destinationFor } from "@/lib/roles";
@@ -18,36 +18,30 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (viewer) {
     redirect(viewer.profile ? destinationFor(viewer.profile.role, next) : "/onboarding");
   }
+  const emailAuth = publicEnv().NEXT_PUBLIC_ENABLE_EMAIL_AUTH === "true";
 
   return (
-    <div className="mx-auto w-full max-w-sm px-4 py-16">
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">
-            <h1>Sign in to HireLoop</h1>
-          </CardTitle>
-          <CardDescription>New here? Signing in creates your account.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {params.error && (
-            <Alert variant="destructive">
-              <AlertDescription>Sign-in did not complete. Please try again.</AlertDescription>
-            </Alert>
-          )}
-          <LoginForm next={next} emailAuth={publicEnv().NEXT_PUBLIC_ENABLE_EMAIL_AUTH === "true"} />
-          <p className="text-muted-foreground text-center text-xs">
-            By signing in, you agree to the{" "}
-            <Link href="/terms" className="underline underline-offset-4">
-              Terms and Conditions
-            </Link>{" "}
-            and acknowledge the{" "}
-            <Link href="/privacy" className="underline underline-offset-4">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell
+      title="Welcome to HireLoop"
+      description="Sign in to your account."
+      tab={emailAuth ? "signin" : undefined}
+      next={next}
+    >
+      {params.error && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            That sign-in did not complete. A link can expire, or fail when it is opened in a
+            different browser from the one you asked for it in. Please try again.
+          </AlertDescription>
+        </Alert>
+      )}
+      <GoogleButton next={next} />
+      {emailAuth && (
+        <>
+          <OrDivider />
+          <SignInForm next={next} />
+        </>
+      )}
+    </AuthShell>
   );
 }

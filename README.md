@@ -270,7 +270,7 @@ Links on other domains, including `cal.eu`, are rejected.
 ### 7. App settings
 
 - `NEXT_PUBLIC_APP_URL=http://localhost:3000`
-- `NEXT_PUBLIC_ENABLE_EMAIL_AUTH=false` (set `true` to also allow email and password)
+- `NEXT_PUBLIC_ENABLE_EMAIL_AUTH=true` (on by default; set `false` to allow only Google)
 - `ADMIN_TEST_SECRET`: a random string of 16 or more characters, only while testing email.
   Generate one with `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`.
 
@@ -292,7 +292,7 @@ npm run samples                       # writes sample-resumes/
 ```
 
 To try both roles, use a second Google account (or a private window) as the candidate.
-Alternatively set `NEXT_PUBLIC_ENABLE_EMAIL_AUTH=true` and run
+Alternatively, with email sign-up on, run
 `npm run db:seed -- --demo-accounts`, which prints two logins. Their `example.com` addresses cannot
 receive mail, so their notifications will bounce.
 

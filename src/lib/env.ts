@@ -7,7 +7,7 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url("must be your Supabase project URL"),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: required(),
   NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
-  NEXT_PUBLIC_ENABLE_EMAIL_AUTH: z.enum(["true", "false"]).default("false"),
+  NEXT_PUBLIC_ENABLE_EMAIL_AUTH: z.enum(["true", "false"]).default("true"),
 });
 
 const baseServerSchema = publicSchema.extend({
