@@ -333,6 +333,24 @@ curl -X POST http://localhost:3000/api/dev/test-email -H "Authorization: Bearer 
 9. Check `/api/health`, call `/api/dev/test-email`, then **delete `ADMIN_TEST_SECRET`** and redeploy.
    Without it the route returns 404.
 
+### Interview booking sync
+
+When a candidate books, reschedules or cancels through your Cal.com link, Cal.com tells HireLoop,
+and the time appears on the application, in the chat and on the manager dashboard. HireLoop never
+moves the status by itself: it offers a **Move to Interviewing** button.
+
+1. In Cal.com open **Settings, Developer, Webhooks** and add a webhook.
+   - Subscriber URL: `https://<your-app>.vercel.app/api/webhooks/cal`
+   - Triggers: booking created, rescheduled and cancelled
+   - Secret: 16 or more random characters
+2. Add the same value to Vercel as `CAL_WEBHOOK_SECRET` and redeploy. Without it the route stays
+   locked.
+3. Run `npm run db:deploy` and `npm run db:rls` once for the new bookings table.
+
+A booking is matched to an application by the attendee's email and the Cal.com username in the
+link you sent them. A Cal.com webhook belongs to one Cal.com account, so each manager needs their
+own.
+
 ### Automatic retries
 
 A Vercel schedule (`vercel.json`) calls `/api/cron/retry` every 15 minutes, which retries one failed
@@ -353,6 +371,7 @@ Vercel, then redeploy; without it the route stays locked and nothing is retried.
 - [ ] `resumes` bucket exists and is private
 - [ ] `ADMIN_TEST_SECRET` removed
 - [ ] `CRON_SECRET` set, so failed analyses are retried
+- [ ] `CAL_WEBHOOK_SECRET` set and the Cal.com webhook added, so bookings show up
 
 > Free Supabase projects pause after a period of inactivity. Open the project before a demo.
 

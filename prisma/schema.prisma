@@ -64,6 +64,14 @@ enum ProcessingStatus {
   @@map("processing_status")
 }
 
+enum BookingStatus {
+  BOOKED
+  RESCHEDULED
+  CANCELLED
+
+  @@map("booking_status")
+}
+
 enum MessageType {
   TEXT
   INTERVIEW_INVITE
@@ -153,6 +161,7 @@ model Application {
   updatedAt          DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
   questionSets       InterviewQuestionSet[]
   conversation       Conversation?
+  bookings           InterviewBooking[]
 
   @@unique([jobId, candidateId])
   @@index([jobId, overallScore])
@@ -190,6 +199,22 @@ model InterviewScore {
   @@unique([questionSetId, questionIndex])
   @@index([authorId])
   @@map("interview_scores")
+}
+
+/// An interview time reported by Cal.com. One row per Cal.com booking, whatever its state.
+model InterviewBooking {
+  id            String        @id @default(uuid()) @db.Uuid
+  applicationId String        @map("application_id") @db.Uuid
+  application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  calUid        String        @unique @map("cal_uid")
+  startsAt      DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime      @map("ends_at") @db.Timestamptz(3)
+  status        BookingStatus @default(BOOKED)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([applicationId, startsAt])
+  @@map("interview_bookings")
 }
 
 model Conversation {

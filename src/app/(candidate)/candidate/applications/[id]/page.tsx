@@ -17,6 +17,8 @@ import { requireRole } from "@/lib/auth";
 import { assertCandidateOwnsApplication, orNotFound } from "@/lib/authz";
 import { loadApplicationMessages } from "@/lib/chat-data";
 import { candidateApplicationSelect, toCandidateApplicationDTO } from "@/lib/dto";
+import { InterviewCard } from "@/components/interviews/interview-card";
+import { currentInterview } from "@/lib/interview";
 import { EMPLOYMENT_TYPE_LABELS, WORK_MODE_LABELS } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 
@@ -30,9 +32,14 @@ export default async function CandidateApplicationPage({
   await orNotFound(assertCandidateOwnsApplication(user.id, id));
 
   // The candidate query: scores, AI output and notes are never selected.
-  const [row, messages] = await Promise.all([
+  const [row, messages, bookings] = await Promise.all([
     prisma.application.findUniqueOrThrow({ where: { id }, select: candidateApplicationSelect }),
     loadApplicationMessages(id),
+    // Only the times: nothing the hiring side keeps about the candidate.
+    prisma.interviewBooking.findMany({
+      where: { applicationId: id },
+      select: { startsAt: true, endsAt: true, status: true },
+    }),
   ]);
   const application = toCandidateApplicationDTO(row);
   const { job, conversationId } = application;
@@ -64,6 +71,7 @@ export default async function CandidateApplicationPage({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-6">
+          <InterviewCard interview={currentInterview(bookings)} />
           <Card>
             <CardHeader>
               <CardTitle>

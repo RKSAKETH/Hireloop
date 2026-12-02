@@ -27,6 +27,8 @@ const baseServerSchema = publicSchema.extend({
   EMAIL_FROM_NAME: z.string().default("HireLoop"),
   ADMIN_TEST_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
   // Lets Vercel's schedule call /api/cron/retry. Without it that route stays locked.
+  // Verifies Cal.com's booking notifications. Without it /api/webhooks/cal stays locked.
+  CAL_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
   CRON_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
 });
 

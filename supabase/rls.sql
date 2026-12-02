@@ -14,6 +14,7 @@ alter table public.jobs                    enable row level security;
 alter table public.applications            enable row level security;
 alter table public.interview_question_sets enable row level security;
 alter table public.interview_scores        enable row level security;
+alter table public.interview_bookings      enable row level security;
 alter table public.conversations           enable row level security;
 alter table public.messages                enable row level security;
 alter table if exists public._prisma_migrations enable row level security;

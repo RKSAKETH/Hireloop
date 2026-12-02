@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RealtimeRefresh } from "@/components/realtime/realtime-refresh";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { LocalTime } from "@/components/shared/local-time";
 import { ScoreReceipt } from "@/components/shared/score-receipt";
 import {
   ApplicationStatusBadge,
@@ -58,7 +59,7 @@ export default async function ManagerDashboard() {
     processingStatus: "READY" as const,
   };
 
-  const [openJobs, byStatus, average, queue, queueTotal, failed, recent, conversations] =
+  const [openJobs, byStatus, average, queue, queueTotal, failed, recent, conversations, upcoming] =
     await Promise.all([
       prisma.job.count({ where: { managerId: user.id, status: "OPEN" } }),
       prisma.application.groupBy({ by: ["status"], where: mine, _count: { _all: true } }),
@@ -101,6 +102,27 @@ export default async function ManagerDashboard() {
         },
       }),
       listConversations(user.id, "MANAGER", blind),
+      prisma.interviewBooking.findMany({
+        where: {
+          status: "BOOKED",
+          startsAt: { gte: new Date() },
+          application: { job: { managerId: user.id } },
+        },
+        orderBy: { startsAt: "asc" },
+        take: QUEUE_LIMIT,
+        select: {
+          startsAt: true,
+          endsAt: true,
+          application: {
+            select: {
+              id: true,
+              status: true,
+              candidate: { select: { fullName: true } },
+              job: { select: { title: true } },
+            },
+          },
+        },
+      }),
     ]);
 
   const count = new Map(byStatus.map((row) => [row.status, row._count._all]));
@@ -253,6 +275,43 @@ export default async function ManagerDashboard() {
         </div>
 
         <div className="min-w-0 space-y-10">
+          <Section id="upcoming" title="Upcoming interviews">
+            {upcoming.length === 0 ? (
+              <p className="text-muted-foreground border-t pt-3 text-sm">
+                Interviews appear here when candidates book through Cal.com.
+              </p>
+            ) : (
+              <ul className="border-foreground bg-card divide-y border-y">
+                {upcoming.map((booking) => (
+                  <li key={`${booking.application.id}-${booking.startsAt.toISOString()}`}>
+                    <Link
+                      href={`/manager/applications/${booking.application.id}`}
+                      className="hover:bg-muted/60 block p-4"
+                    >
+                      <span className="block truncate font-medium">
+                        {displayName(
+                          blind,
+                          booking.application,
+                          booking.application.candidate.fullName,
+                        )}
+                        <span className="text-muted-foreground font-normal">
+                          {" "}
+                          · {booking.application.job.title}
+                        </span>
+                      </span>
+                      <span className="text-muted-foreground block text-sm">
+                        <LocalTime
+                          iso={booking.startsAt.toISOString()}
+                          end={booking.endsAt.toISOString()}
+                        />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
           <Section id="unread" title="Unread messages">
             {unread.length === 0 ? (
               <p className="text-muted-foreground border-t pt-3 text-sm">You are up to date.</p>

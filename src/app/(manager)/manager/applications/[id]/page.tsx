@@ -14,6 +14,8 @@ import {
   EvidenceSkills,
 } from "@/components/applicants/evidence";
 import { BlindToggle } from "@/components/applicants/blind-toggle";
+import { InterviewCard } from "@/components/interviews/interview-card";
+import { MoveToInterviewing } from "@/components/interviews/move-to-interviewing";
 import { ReviewKeys } from "@/components/applicants/review-keys";
 import { NotesForm } from "@/components/applicants/notes-form";
 import { ProfileView } from "@/components/applicants/profile-view";
@@ -36,6 +38,7 @@ import { isBlindReview } from "@/lib/blind-server";
 import { assertManagerOwnsApplication, orNotFound } from "@/lib/authz";
 import { loadApplicationMessages } from "@/lib/chat-data";
 import { managerApplicationDetailSelect } from "@/lib/dto";
+import { currentInterview } from "@/lib/interview";
 import { formatDate } from "@/lib/format";
 import { canReprocess } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
@@ -83,7 +86,7 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
   const { user, profile: manager } = await requireRole("MANAGER");
   await orNotFound(assertManagerOwnsApplication(user.id, id));
 
-  const [application, questionSet, messages, peers] = await Promise.all([
+  const [application, questionSet, messages, bookings, peers] = await Promise.all([
     prisma.application.findUniqueOrThrow({
       where: { id },
       select: managerApplicationDetailSelect,
@@ -100,6 +103,10 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
       },
     }),
     loadApplicationMessages(id),
+    prisma.interviewBooking.findMany({
+      where: { applicationId: id },
+      select: { startsAt: true, endsAt: true, status: true },
+    }),
     // Ownership of this application was checked above, so these share its owner.
     prisma.application.findMany({
       where: { job: { applications: { some: { id } } } },
@@ -123,6 +130,7 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
   const ready = application.processingStatus === "READY";
 
   const position = peers.findIndex((peer) => peer.id === id);
+  const interview = currentInterview(bookings);
   const blind = await isBlindReview();
   // Hidden details are left out here, on the server, so they never reach the browser.
   const masked = isMasked(blind, application.status);
@@ -182,6 +190,9 @@ export default async function ApplicationPage({ params }: PageProps<"/manager/ap
 
             {/* The analysis comes first on small screens and sits on the right on large ones. */}
             <div className="min-w-0 space-y-6 lg:order-last">
+              <InterviewCard interview={interview}>
+                {interview?.state === "booked" && <MoveToInterviewing />}
+              </InterviewCard>
               {application.suspiciousContent && (
                 <Alert className="border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
                   <ShieldAlert />
