@@ -2,7 +2,7 @@
 
 import { RotateCw, SendHorizontal } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { fetchMessages, markConversationRead, sendMessage } from "@/actions/chat";
 import { InviteCard } from "@/components/chat/invite-card";
 import { InviteDialog } from "@/components/chat/invite-dialog";
@@ -141,7 +141,7 @@ export function ChatPanel({
     } catch {
       // Network failure: fall through to the failed state.
     }
-    toast.error(error);
+    notify.error(error);
     setLocal((current) =>
       // Only a still-pending copy: Realtime may already have confirmed the message.
       current.map((item) =>

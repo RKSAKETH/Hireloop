@@ -3,7 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { z } from "zod";
 import { SubmitButton } from "@/components/shared/submit-button";
 
@@ -20,14 +20,14 @@ export function ReprocessButton({ applicationId }: { applicationId: string }) {
         method: "POST",
       });
       if (response.ok) {
-        toast.success("Reprocessing started");
+        notify.success("Reprocessing started");
         router.refresh();
       } else {
         const body = errorSchema.safeParse(await response.json().catch(() => null));
-        toast.error(body.success ? body.data.error : "Reprocessing could not start.");
+        notify.error(body.success ? body.data.error : "Reprocessing could not start.");
       }
     } catch {
-      toast.error("We could not reach the server. Please try again.");
+      notify.error("We could not reach the server. Please try again.");
     } finally {
       setPending(false);
     }

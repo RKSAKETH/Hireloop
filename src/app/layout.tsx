@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Skip to content
           </a>
           {children}
-          <Toaster richColors closeButton position="top-center" />
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

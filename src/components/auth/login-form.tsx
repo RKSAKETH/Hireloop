@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Field } from "@/components/shared/field";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export function LoginForm({ next, emailAuth }: { next: string | null; emailAuth:
     });
     // On success the browser leaves for Google, so only failures continue here.
     if (error) {
-      toast.error("Google sign-in could not start. Please try again.");
+      notify.error("Google sign-in could not start. Please try again.");
       setPending(null);
     }
   }
@@ -47,13 +47,13 @@ export function LoginForm({ next, emailAuth }: { next: string | null; emailAuth:
           });
 
     if (result.error) {
-      toast.error(result.error.message);
+      notify.error(result.error.message);
       setPending(null);
     } else if (result.data.session) {
       // Full navigation so the server sees the new session cookie.
       window.location.assign(callbackPath);
     } else {
-      toast.success("Check your inbox to confirm your email address.");
+      notify.success("Check your inbox to confirm your email address.");
       setPending(null);
     }
   }

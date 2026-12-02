@@ -3,7 +3,7 @@
 import { CheckCircle2, FileText, UploadCloud, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { z } from "zod";
 import { markDataChanged } from "@/components/realtime/data-changes";
 import { Field } from "@/components/shared/field";
@@ -60,12 +60,12 @@ export function ApplyForm({ jobId }: { jobId: string }) {
         setApplicationId(data.applicationId);
         // Sent without a server action, so cached pages have to be told.
         markDataChanged();
-        toast.success("Application sent");
+        notify.success("Application sent");
       } else {
-        toast.error(data.error ?? "Your application could not be sent. Please try again.");
+        notify.error(data.error ?? "Your application could not be sent. Please try again.");
       }
     } catch {
-      toast.error("We could not reach the server. Check your connection and try again.");
+      notify.error("We could not reach the server. Check your connection and try again.");
     } finally {
       setPending(false);
     }
